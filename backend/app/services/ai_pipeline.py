@@ -107,7 +107,7 @@ class AIPipelineService:
         else:
             complaint.ai_risk = str(risk_data)[:100]
             
-        complaint.ai_summary = "AI Extracted successfully."
+        complaint.ai_summary = final_state.get("summary")
         complaint.ai_root_cause = final_state.get("root_cause")
         complaint.ai_capa = final_state.get("capa")
         

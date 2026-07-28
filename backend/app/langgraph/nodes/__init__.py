@@ -8,7 +8,8 @@ from app.langgraph.prompts import (
     EXTRACTION_PROMPT,
     RISK_ANALYSIS_PROMPT,
     ROOT_CAUSE_PROMPT,
-    CAPA_PROMPT
+    CAPA_PROMPT,
+    SUMMARY_PROMPT
 )
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,25 @@ def extract_node(state: ComplaintState) -> ComplaintState:
         logger.error(f"Extraction failed: {e}")
         state["error"] = str(e)
     
+    return state
+
+def validation_node(state: ComplaintState) -> ComplaintState:
+    """Validates the extracted data for completeness."""
+    logger.info("Executing validation_node")
+    if state.get("error") or not state.get("extracted_data"):
+        return state
+
+    ext = state["extracted_data"]
+    issues = []
+    if ext.batch_number in ["UNKNOWN", "", None]:
+        issues.append("Missing batch number")
+    if ext.manufacturing_date in ["UNKNOWN", "", None]:
+        issues.append("Missing manufacturing date")
+    
+    state["validation_results"] = {
+        "valid": len(issues) == 0,
+        "issues": issues
+    }
     return state
 
 def analyze_risk_node(state: ComplaintState) -> ComplaintState:
@@ -106,6 +126,29 @@ def capa_node(state: ComplaintState) -> ComplaintState:
         state["capa"] = result.content
     except Exception as e:
         logger.error(f"CAPA recommendation failed: {e}")
+        state["error"] = str(e)
+
+    return state
+
+def summary_node(state: ComplaintState) -> ComplaintState:
+    """Generates a concise executive summary."""
+    logger.info("Executing summary_node")
+    if state.get("error") or not state.get("extracted_data"):
+        return state
+
+    try:
+        prompt = PromptTemplate.from_template(SUMMARY_PROMPT)
+        chain = prompt | llm
+        
+        result = chain.invoke({
+            "data": state["extracted_data"].model_dump_json(),
+            "risk": json.dumps(state.get("risk_analysis", {})),
+            "capa": state.get("capa", "")
+        })
+        
+        state["summary"] = result.content
+    except Exception as e:
+        logger.error(f"Summary generation failed: {e}")
         state["error"] = str(e)
 
     return state

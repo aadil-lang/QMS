@@ -40,3 +40,17 @@ Complaint Data:
 Root Cause:
 {root_cause}
 """
+
+SUMMARY_PROMPT = """
+Write a concise, 2-3 sentence executive summary of the following pharmaceutical complaint.
+Include the core issue, the risk level, and the primary recommended action.
+
+Complaint Data:
+{data}
+
+Risk Analysis:
+{risk}
+
+CAPA:
+{capa}
+"""

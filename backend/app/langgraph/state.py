@@ -16,7 +16,9 @@ class ComplaintState(TypedDict):
     """The state dictionary passed between LangGraph nodes."""
     pdf_text: str
     extracted_data: Optional[ExtractionSchema]
+    validation_results: Optional[Dict[str, Any]]
     risk_analysis: Optional[Dict[str, Any]]
+    summary: Optional[str]
     root_cause: Optional[str]
     capa: Optional[str]
     error: Optional[str]
