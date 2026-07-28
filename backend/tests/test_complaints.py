@@ -63,7 +63,7 @@ async def test_create_complaint(client: AsyncClient, db: AsyncSession):
     assert response.status_code == 201
     data = response.json()
     assert data["complaint_number"].startswith("CC-")
-    assert data["status"] == "NEW"
+    assert data["status"] == "UPLOADED"
     assert data["batch_number"] == "BATCH-001"
 
 async def test_create_complaint_invalid_dates(client: AsyncClient, db: AsyncSession):

@@ -66,7 +66,7 @@ def upgrade() -> None:
     sa.Column('complaint_type', sa.String(length=100), nullable=False),
     sa.Column('description', sa.Text(), nullable=False),
     sa.Column('severity', sa.Enum('LOW', 'MEDIUM', 'HIGH', 'CRITICAL', name='severity_enum'), nullable=False),
-    sa.Column('status', sa.Enum('NEW', 'UNDER_REVIEW', 'INVESTIGATING', 'RESOLVED', 'CLOSED', name='complaintstatus_enum'), nullable=False),
+    sa.Column('status', sa.Enum('UPLOADED', 'AI_ANALYZED', 'UNDER_REVIEW', 'INVESTIGATING', 'RESOLVED', 'CLOSED', name='complaintstatus_enum'), nullable=False),
     sa.Column('source', sa.Enum('PDF', 'EMAIL', 'IMAGE', 'MANUAL', name='complaintsource_enum'), nullable=False),
     sa.Column('uploaded_file_path', sa.String(length=500), nullable=True),
     sa.Column('ai_summary', sa.Text(), nullable=True),

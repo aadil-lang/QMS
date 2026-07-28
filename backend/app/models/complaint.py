@@ -14,7 +14,8 @@ from app.models.product import Product
 
 
 class ComplaintStatus(str, enum.Enum):
-    NEW = "NEW"
+    UPLOADED = "UPLOADED"
+    AI_ANALYZED = "AI_ANALYZED"
     UNDER_REVIEW = "UNDER_REVIEW"
     INVESTIGATING = "INVESTIGATING"
     RESOLVED = "RESOLVED"
@@ -65,7 +66,7 @@ class Complaint(Base):
     )
     status: Mapped[ComplaintStatus] = mapped_column(
         Enum(ComplaintStatus, name="complaintstatus_enum", create_type=False), 
-        nullable=False, default=ComplaintStatus.NEW
+        nullable=False, default=ComplaintStatus.UPLOADED
     )
     source: Mapped[ComplaintSource] = mapped_column(
         Enum(ComplaintSource, name="complaintsource_enum", create_type=False), 
