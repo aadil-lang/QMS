@@ -1,7 +1,7 @@
-from typing import Annotated, Optional
+from typing import Annotated, Optional, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, status, UploadFile, File, Form
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import CurrentUser
@@ -15,8 +15,36 @@ from app.schemas.complaint import (
     ComplaintUpdate,
 )
 from app.services.complaint import complaint_service
+from app.services.ai_pipeline import ai_pipeline_service
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
+
+@router.post(
+    "/upload",
+    response_model=ComplaintResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a PDF complaint for AI processing",
+)
+async def upload_complaint(
+    customer_id: UUID = Form(...),
+    product_id: UUID = Form(...),
+    file: UploadFile = File(...),
+    db: Annotated[AsyncSession, Depends(get_db)] = Depends(get_db),
+    current_user: CurrentUser,
+) -> Any:
+    """
+    Upload a complaint PDF. The AI pipeline will extract structured data, 
+    analyze risk, determine root causes, and recommend CAPA.
+    """
+    pdf_bytes = await file.read()
+    complaint = await ai_pipeline_service.process_complaint_pdf(
+        db=db,
+        pdf_bytes=pdf_bytes,
+        customer_id=customer_id,
+        product_id=product_id,
+        current_user=current_user
+    )
+    return complaint
 
 # ---------------------------------------------------------------------------
 # Endpoints
