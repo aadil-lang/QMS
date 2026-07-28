@@ -2,7 +2,7 @@ import logging
 from typing import Optional, Tuple
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
@@ -18,26 +18,14 @@ class ComplaintService:
     @staticmethod
     async def _generate_complaint_number(db: AsyncSession) -> str:
         """
-        Generate a complaint number in the format CC-000001.
-        In a high-concurrency production system, a Postgres SEQUENCE is preferred.
-        For this implementation, we query the max ID and increment.
+        Generate a complaint number in the format CC-000001 using PostgreSQL sequence.
         """
-        # We query the highest complaint_number (string comparison works because format is fixed length)
-        result = await db.execute(
-            select(func.max(Complaint.complaint_number))
-        )
-        max_number = result.scalar()
-
-        if not max_number:
-            return "CC-000001"
-        
-        # Parse CC-000001 -> 1
         try:
-            current_seq = int(max_number.split("-")[1])
-            new_seq = current_seq + 1
-            return f"CC-{new_seq:06d}"
-        except (IndexError, ValueError):
-            logger.error("Failed to parse complaint sequence, falling back to UUID based")
+            result = await db.execute(text("SELECT nextval('complaint_number_seq')"))
+            seq_val = result.scalar()
+            return f"CC-{seq_val:06d}"
+        except Exception as e:
+            logger.error(f"Failed to generate sequence, falling back to UUID based: {e}")
             import uuid
             return f"CC-{str(uuid.uuid4())[:6].upper()}"
 

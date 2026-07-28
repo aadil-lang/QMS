@@ -19,6 +19,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # Sequence for complaint_number
+    op.execute("CREATE SEQUENCE complaint_number_seq START 1")
+
     # Users
     op.create_table('users',
     sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
@@ -94,3 +97,4 @@ def downgrade() -> None:
     
     op.drop_index(op.f('ix_users_email'), table_name='users')
     op.drop_table('users')
+    op.execute('DROP SEQUENCE complaint_number_seq')
