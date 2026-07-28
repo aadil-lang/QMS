@@ -5,7 +5,7 @@ from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
-def clean_text_node(state: ComplaintState) -> Dict[str, Any]:
+async def clean_text_node(state: ComplaintState) -> Dict[str, Any]:
     """Normalizes whitespace and cleans raw text."""
     logger.info("Executing clean_text_node")
     if state.errors or not state.document_text:

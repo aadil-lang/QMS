@@ -9,7 +9,7 @@ from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
-def extract_fields_node(state: ComplaintState) -> Dict[str, Any]:
+async def extract_fields_node(state: ComplaintState) -> Dict[str, Any]:
     """Extracts structured JSON from cleaned text."""
     logger.info("Executing extract_fields_node")
     if state.errors or not state.cleaned_text:
@@ -19,7 +19,7 @@ def extract_fields_node(state: ComplaintState) -> Dict[str, Any]:
         sys_prompt, usr_prompt = prompt_loader.get_prompt("extract_fields", text=state.cleaned_text)
         
         ai_client = get_ai_client()
-        extracted_data = ai_client.generate_structured(
+        extracted_data = await ai_client.generate_structured(
             system_prompt=sys_prompt,
             user_prompt=usr_prompt,
             schema=ExtractionSchema

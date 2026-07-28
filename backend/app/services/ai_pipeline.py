@@ -1,4 +1,6 @@
 import logging
+import os
+import tempfile
 from uuid import UUID
 from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,22 +26,32 @@ class AIPipelineService:
     ) -> Complaint:
         logger.info(f"Starting AI pipeline for customer {customer_id}, product {product_id}")
         
-        # 1. Run LangGraph Workflow (includes PDF Extraction now)
-        initial_state = {
-            "uploaded_file": pdf_bytes
-        }
-        
-        logger.info("Invoking LangGraph complaint_graph")
-        final_state = complaint_graph.invoke(initial_state)
-        
-        if final_state.get("errors"):
-            # Since errors is a list, join them for the log
-            err_msg = "; ".join(final_state["errors"])
-            logger.error(f"LangGraph failed: {err_msg}")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"AI processing failed: {err_msg}"
-            )
+        # 1. Write bytes to a temporary file to avoid State Bloat
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
+            tmp_file.write(pdf_bytes)
+            tmp_file_path = tmp_file.name
+            
+        try:
+            # 2. Run LangGraph Workflow async
+            initial_state = {
+                "uploaded_file_path": tmp_file_path
+            }
+            
+            logger.info("Invoking LangGraph complaint_graph asynchronously")
+            final_state = await complaint_graph.ainvoke(initial_state)
+            
+            if final_state.get("errors"):
+                # Since errors is a list, join them for the log
+                err_msg = "; ".join(final_state["errors"])
+                logger.error(f"LangGraph failed: {err_msg}")
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=f"AI processing failed: {err_msg}"
+                )
+        finally:
+            # Cleanup the temporary file
+            if os.path.exists(tmp_file_path):
+                os.remove(tmp_file_path)
             
         ext_data = final_state.get("complaint_fields")
         if not ext_data:

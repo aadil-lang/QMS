@@ -5,7 +5,7 @@ from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
-def human_review_node(state: ComplaintState) -> Dict[str, Any]:
+async def human_review_node(state: ComplaintState) -> Dict[str, Any]:
     """
     Placeholder for human-in-the-loop review.
     If the graph is compiled with interrupt_before=["human_review"], 

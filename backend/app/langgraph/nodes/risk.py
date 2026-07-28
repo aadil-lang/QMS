@@ -15,7 +15,7 @@ class RiskSchema(BaseModel):
     risk: str
     confidence: float
 
-def risk_node(state: ComplaintState) -> Dict[str, Any]:
+async def risk_node(state: ComplaintState) -> Dict[str, Any]:
     """Analyzes risk and confidence."""
     logger.info("Executing risk_node")
     if state.errors or not state.complaint_fields:
@@ -25,7 +25,7 @@ def risk_node(state: ComplaintState) -> Dict[str, Any]:
         sys_prompt, usr_prompt = prompt_loader.get_prompt("risk_assessment", data=state.complaint_fields.model_dump_json())
         
         ai_client = get_ai_client()
-        risk_data = ai_client.generate_structured(
+        risk_data = await ai_client.generate_structured(
             system_prompt=sys_prompt,
             user_prompt=usr_prompt,
             schema=RiskSchema

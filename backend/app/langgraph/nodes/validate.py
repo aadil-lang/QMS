@@ -10,7 +10,7 @@ from app.models.complaint import Severity
 
 logger = logging.getLogger(__name__)
 
-def validate_node(state: ComplaintState) -> Dict[str, Any]:
+async def validate_node(state: ComplaintState) -> Dict[str, Any]:
     """Validates the extracted data for completeness and consistency."""
     logger.info("Executing validate_node")
     if state.errors or not state.complaint_fields:
@@ -66,10 +66,17 @@ def validate_node(state: ComplaintState) -> Dict[str, Any]:
             msg = err.get("msg", "Validation error")
             validation_errors.append(f"{field_name}: {msg}")
     
-    return {
+    is_valid = len(missing_fields) == 0 and len(validation_errors) == 0
+    updates = {
         "validation_result": {
-            "valid": len(missing_fields) == 0 and len(validation_errors) == 0,
+            "valid": is_valid,
             "missing_fields": missing_fields,
             "validation_errors": validation_errors
         }
     }
+    
+    if not is_valid:
+        # Trigger the circuit breaker by appending to the errors list
+        updates["errors"] = ["Data validation failed. See validation_result for details."]
+        
+    return updates

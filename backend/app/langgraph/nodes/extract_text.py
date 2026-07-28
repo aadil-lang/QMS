@@ -5,15 +5,15 @@ from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
-def extract_text_node(state: ComplaintState) -> Dict[str, Any]:
-    """Extracts raw text from PDF bytes."""
+async def extract_text_node(state: ComplaintState) -> Dict[str, Any]:
+    """Extracts raw text from PDF file."""
     logger.info("Executing extract_text_node")
-    pdf_bytes = state.uploaded_file
-    if not pdf_bytes:
-        return {"errors": ["No PDF bytes provided."]}
+    file_path = state.uploaded_file_path
+    if not file_path:
+        return {"errors": ["No PDF file path provided."]}
 
     try:
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        doc = fitz.open(file_path)
         if doc.is_encrypted:
             return {"errors": ["Encrypted PDFs are not supported."]}
 

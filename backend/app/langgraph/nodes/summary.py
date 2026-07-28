@@ -10,7 +10,7 @@ from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
-def summary_node(state: ComplaintState) -> Dict[str, Any]:
+async def summary_node(state: ComplaintState) -> Dict[str, Any]:
     """Generates a concise executive summary."""
     logger.info("Executing summary_node")
     if state.errors or not state.complaint_fields:
@@ -30,7 +30,7 @@ def summary_node(state: ComplaintState) -> Dict[str, Any]:
         )
         
         ai_client = get_ai_client()
-        result = ai_client.generate(
+        result = await ai_client.generate(
             system_prompt=sys_prompt,
             user_prompt=usr_prompt
         )

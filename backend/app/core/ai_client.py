@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from typing import TypeVar, Type, Any, Dict, Optional
 from pydantic import BaseModel
 
-from groq import Groq, APIError, APIConnectionError, RateLimitError, APITimeoutError
+from groq import AsyncGroq, APIError, APIConnectionError, RateLimitError, APITimeoutError
 from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type
 
 logger = logging.getLogger(__name__)
@@ -18,14 +18,14 @@ class AIClient(ABC):
     """
     
     @abstractmethod
-    def generate(self, system_prompt: str, user_prompt: str, **kwargs) -> str:
+    async def generate(self, system_prompt: str, user_prompt: str, **kwargs) -> str:
         """
         Generates a standard text response.
         """
         pass
 
     @abstractmethod
-    def generate_structured(self, system_prompt: str, user_prompt: str, schema: Type[T], **kwargs) -> T:
+    async def generate_structured(self, system_prompt: str, user_prompt: str, schema: Type[T], **kwargs) -> T:
         """
         Generates a structured response mapped to a Pydantic BaseModel.
         """
@@ -41,7 +41,7 @@ class GroqClient(AIClient):
             logger.warning("Groq API key is missing. AI features will fail.")
         
         # We set a strict timeout of 30 seconds for the client
-        self.client = Groq(api_key=api_key, timeout=30.0)
+        self.client = AsyncGroq(api_key=api_key, timeout=30.0)
         self.default_model = default_model
 
     def _build_messages(self, system_prompt: str, user_prompt: str) -> list[Dict[str, str]]:
@@ -59,14 +59,14 @@ class GroqClient(AIClient):
                retry_if_exception_type(APITimeoutError)),
         reraise=True
     )
-    def generate(self, system_prompt: str, user_prompt: str, **kwargs) -> str:
+    async def generate(self, system_prompt: str, user_prompt: str, **kwargs) -> str:
         model = kwargs.get("model", self.default_model)
         temperature = kwargs.get("temperature", 0.0)
         
         logger.info(f"Generating unstructured response using {model}")
         
         try:
-            response = self.client.chat.completions.create(
+            response = await self.client.chat.completions.create(
                 model=model,
                 messages=self._build_messages(system_prompt, user_prompt),
                 temperature=temperature,
@@ -88,7 +88,7 @@ class GroqClient(AIClient):
                retry_if_exception_type(ValueError)), # Retry on JSON decode failures
         reraise=True
     )
-    def generate_structured(self, system_prompt: str, user_prompt: str, schema: Type[T], **kwargs) -> T:
+    async def generate_structured(self, system_prompt: str, user_prompt: str, schema: Type[T], **kwargs) -> T:
         model = kwargs.get("model", self.default_model)
         temperature = kwargs.get("temperature", 0.0)
         
@@ -98,7 +98,7 @@ class GroqClient(AIClient):
         logger.info(f"Generating structured JSON using {model}")
         
         try:
-            response = self.client.chat.completions.create(
+            response = await self.client.chat.completions.create(
                 model=model,
                 messages=self._build_messages(system_prompt, user_prompt),
                 temperature=temperature,

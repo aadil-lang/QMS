@@ -51,30 +51,22 @@ class PromptLoader:
         return data
 
     @classmethod
-    def get_prompt(cls, prompt_name: str, **kwargs) -> str:
+    def get_prompt(cls, prompt_name: str, **kwargs) -> tuple[str, str]:
         """
-        Loads the prompt, combines system and user prompts, 
-        and renders any {{placeholders}} using the provided kwargs.
+        Loads the prompt, renders placeholders, and returns a tuple 
+        (system_prompt, user_prompt).
         """
         data = cls._load_yaml(prompt_name)
         
         system_prompt = data.get("system", "")
         user_prompt = data.get("user", "")
         
-        # Combine system and user (if both exist, separated by double newline)
-        combined = []
-        if system_prompt:
-            combined.append(system_prompt.strip())
-        if user_prompt:
-            combined.append(user_prompt.strip())
-            
-        final_prompt = "\n\n".join(combined)
-        
         # Render placeholders
         for key, value in kwargs.items():
             placeholder = f"{{{{{key}}}}}"
-            final_prompt = final_prompt.replace(placeholder, str(value))
+            system_prompt = system_prompt.replace(placeholder, str(value))
+            user_prompt = user_prompt.replace(placeholder, str(value))
             
-        return final_prompt
+        return system_prompt.strip(), user_prompt.strip()
 
 prompt_loader = PromptLoader()

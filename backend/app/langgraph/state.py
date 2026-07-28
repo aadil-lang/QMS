@@ -20,7 +20,7 @@ class ComplaintState(BaseModel):
     """
     model_config = ConfigDict(frozen=True)
 
-    uploaded_file: Optional[bytes] = Field(default=None, description="Raw bytes of the uploaded PDF.")
+    uploaded_file_path: Optional[str] = Field(default=None, description="Path to the uploaded PDF file on disk.")
     document_text: Optional[str] = Field(default=None, description="Raw text extracted from the PDF.")
     cleaned_text: Optional[str] = Field(default=None, description="Normalized and cleaned text.")
     

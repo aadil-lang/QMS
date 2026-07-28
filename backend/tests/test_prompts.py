@@ -26,9 +26,9 @@ def test_load_valid_prompt():
     """
     (TEST_PROMPTS_DIR / "test_valid.yaml").write_text(yaml_content)
     
-    rendered = prompt_loader.get_prompt("test_valid", name="Alice")
-    assert "You are a bot." in rendered
-    assert "Hello Alice!" in rendered
+    sys_prompt, usr_prompt = prompt_loader.get_prompt("test_valid", name="Alice")
+    assert "You are a bot." in sys_prompt
+    assert "Hello Alice!" in usr_prompt
 
 def test_missing_file_raises_error():
     with pytest.raises(PromptNotFoundError):

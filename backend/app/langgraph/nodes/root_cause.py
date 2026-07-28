@@ -10,7 +10,7 @@ from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
-def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
+async def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
     """Infers potential root causes."""
     logger.info("Executing root_cause_node")
     if state.errors or not state.complaint_fields:
@@ -29,7 +29,7 @@ def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
         )
         
         ai_client = get_ai_client()
-        result = ai_client.generate(
+        result = await ai_client.generate(
             system_prompt=sys_prompt,
             user_prompt=usr_prompt
         )
