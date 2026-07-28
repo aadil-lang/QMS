@@ -27,19 +27,47 @@ def create_complaint_graph():
     workflow.add_node("capa", capa_node)
     workflow.add_node("human_review", human_review_node)
 
-    # Define edges (Sequential flow)
-    # TODO(Parallelization): In the future, independent nodes can execute concurrently.
-    # For example, after `validate`, the `risk` and `summary` nodes can be refactored 
-    # to run in parallel if their prompt dependencies are decoupled.
+    # Define edges (Sequential flow up to validation)
     workflow.add_edge(START, "extract_text")
     workflow.add_edge("extract_text", "clean_text")
     workflow.add_edge("clean_text", "extract_fields")
     workflow.add_edge("extract_fields", "validate")
-    workflow.add_edge("validate", "risk")
+
+    # Conditional Routing Logic
+    def route_after_validation(state: ComplaintState) -> str:
+        """
+        Routes the graph based on the validation step.
+        If validation failed (errors present or validation status is fail), 
+        skip all AI reasoning nodes and go straight to human review.
+        Otherwise, proceed to risk assessment.
+        """
+        # Check for catastrophic upstream errors
+        if state.errors:
+            return "human_review"
+            
+        # Check explicit validation status
+        if state.validation_status and state.validation_status.status == "fail":
+            return "human_review"
+            
+        return "risk"
+
+    # Add conditional branching after validation
+    workflow.add_conditional_edges(
+        "validate", 
+        route_after_validation,
+        {
+            "human_review": "human_review",
+            "risk": "risk"
+        }
+    )
+
+    # Continue sequential reasoning flow for successful complaints
     workflow.add_edge("risk", "summary")
     workflow.add_edge("summary", "root_cause")
     workflow.add_edge("root_cause", "capa")
     workflow.add_edge("capa", "human_review")
+    
+    # End node
     workflow.add_edge("human_review", END)
 
     # Compile the graph
