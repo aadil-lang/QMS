@@ -18,10 +18,16 @@ async def capa_node(state: ComplaintState) -> Dict[str, Any]:
         return {}
 
     try:
+        # Join root causes into a readable string for the CAPA prompt
+        if state.root_cause_response and state.root_cause_response.probable_root_causes:
+            rc_str = "\n".join(f"- {rc}" for rc in state.root_cause_response.probable_root_causes)
+        else:
+            rc_str = "No root causes identified."
+
         sys_prompt, usr_prompt = prompt_loader.get_prompt(
             "capa",
             data=state.complaint_fields.model_dump_json(),
-            root_cause=state.root_cause_response.root_cause if state.root_cause_response else ""
+            root_cause=rc_str
         )
         
         ai_client = get_ai_client()

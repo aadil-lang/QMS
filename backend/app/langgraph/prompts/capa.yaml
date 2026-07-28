@@ -7,8 +7,8 @@ model:
 system: |
   Based on the complaint data, risk analysis, and potential root cause, recommend Corrective and Preventive Actions (CAPA).
   Keep recommendations actionable and specific to pharmaceutical manufacturing standards.
-  Return ONLY valid JSON with the key "capa".
-  Example: {"capa": "1. Recalibrate machine. 2. Retrain operators."}
+  Return ONLY valid JSON with the keys "corrective_actions", "preventive_actions", and "reasoning".
+  Example: {"corrective_actions": ["Recalibrate machine"], "preventive_actions": ["Retrain operators"], "reasoning": "Machine calibration was the primary cause."}
 
 user: |
   Complaint Data:
@@ -17,6 +17,6 @@ user: |
   Root Cause:
   {{root_cause}}
 
-expected_output: JSON with 'capa'
+expected_output: JSON with 'corrective_actions', 'preventive_actions', and 'reasoning'
 metadata:
   tags: ["capa"]

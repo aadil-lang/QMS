@@ -113,10 +113,22 @@ class AIPipelineService:
         complaint.ai_summary = summary_resp.summary if summary_resp else None
         
         rc_resp = final_state.get("root_cause_response")
-        complaint.ai_root_cause = rc_resp.root_cause if rc_resp else None
+        if rc_resp and rc_resp.probable_root_causes:
+            complaint.ai_root_cause = "Probable Root Causes:\n" + "\n".join(f"- {rc}" for rc in rc_resp.probable_root_causes)
+            if rc_resp.reasoning:
+                complaint.ai_root_cause += f"\n\nReasoning: {rc_resp.reasoning}"
+        else:
+            complaint.ai_root_cause = None
         
         capa_resp = final_state.get("capa_response")
-        complaint.ai_capa = capa_resp.capa if capa_resp else None
+        if capa_resp:
+            capa_str = "Corrective Actions:\n" + "\n".join(f"- {c}" for c in capa_resp.corrective_actions)
+            capa_str += "\n\nPreventive Actions:\n" + "\n".join(f"- {p}" for p in capa_resp.preventive_actions)
+            if capa_resp.reasoning:
+                capa_str += f"\n\nReasoning: {capa_resp.reasoning}"
+            complaint.ai_capa = capa_str
+        else:
+            complaint.ai_capa = None
         
         db.add(complaint)
         await db.commit()

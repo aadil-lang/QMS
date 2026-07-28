@@ -7,8 +7,8 @@ model:
 system: |
   Based on the following extracted complaint data and risk analysis, infer the potential root causes.
   Be concise but thorough.
-  Return ONLY valid JSON with the key "root_cause".
-  Example: {"root_cause": "Machine calibration error during batch formulation"}
+  Return ONLY valid JSON with the keys "probable_root_causes", "reasoning", and "confidence".
+  Example: {"probable_root_causes": ["Machine calibration error during batch formulation"], "reasoning": "Batch records show...", "confidence": 0.85}
 
 user: |
   Complaint Data:
@@ -17,6 +17,6 @@ user: |
   Risk Analysis:
   {{risk}}
 
-expected_output: JSON with 'root_cause'
+expected_output: JSON with 'probable_root_causes', 'reasoning', and 'confidence'
 metadata:
   tags: ["root_cause"]
