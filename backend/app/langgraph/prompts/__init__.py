@@ -1,6 +1,6 @@
 EXTRACTION_PROMPT = """
 You are an expert quality assurance extraction AI.
-Your task is to analyze the following OCR text from a pharmaceutical complaint PDF and extract structured data.
+Your task is to analyze the following extracted text from a pharmaceutical complaint PDF and extract structured data.
 You MUST output a valid JSON object matching the provided schema.
 Do not invent data; if a field like batch_number or dates cannot be found, use generic placeholders like 'UNKNOWN' or leave blank.
 Ensure dates are formatted as YYYY-MM-DD where possible.
