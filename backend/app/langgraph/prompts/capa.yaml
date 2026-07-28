@@ -5,14 +5,23 @@ model:
   temperature: 0
 
 system: |
-  Based on the complaint data, risk analysis, and potential root cause, recommend Corrective and Preventive Actions (CAPA).
-  Keep recommendations actionable and specific to pharmaceutical manufacturing standards.
+  Based on the complaint data, risk analysis, executive summary, and potential root causes, recommend Corrective and Preventive Actions (CAPA).
+  Constraints:
+  - Corrective actions should address the immediate complaint.
+  - Preventive actions should reduce the likelihood of similar complaints occurring in the future.
+  - Recommendations must be practical, concise, and suitable for QA review.
   Return ONLY valid JSON with the keys "corrective_actions", "preventive_actions", and "reasoning".
   Example: {"corrective_actions": ["Recalibrate machine"], "preventive_actions": ["Retrain operators"], "reasoning": "Machine calibration was the primary cause."}
 
 user: |
   Complaint Data:
   {{data}}
+
+  Risk Analysis:
+  {{risk}}
+  
+  Complaint Summary:
+  {{summary}}
 
   Root Cause:
   {{root_cause}}
