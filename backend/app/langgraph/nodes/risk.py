@@ -3,10 +3,15 @@ import json
 from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState
+from pydantic import BaseModel
 from app.langgraph.prompt_loader import prompt_loader
-from app.langgraph.utils import get_llm
+from app.core.deps import get_ai_client
 
 logger = logging.getLogger(__name__)
+
+class RiskSchema(BaseModel):
+    risk: str
+    confidence: float
 
 def risk_node(state: ComplaintState) -> ComplaintState:
     """Analyzes risk and confidence."""
@@ -15,24 +20,16 @@ def risk_node(state: ComplaintState) -> ComplaintState:
         return state
 
     try:
-        llm = get_llm()
-        prompt_str = prompt_loader.get_prompt("risk_assessment", data=state["extracted_data"].model_dump_json())
+        sys_prompt, usr_prompt = prompt_loader.get_prompt("risk_assessment", data=state["extracted_data"].model_dump_json())
         
-        prompt = PromptTemplate.from_template("{rendered_prompt}")
-        chain = prompt | llm
+        ai_client = get_ai_client()
+        risk_data = ai_client.generate_structured(
+            system_prompt=sys_prompt,
+            user_prompt=usr_prompt,
+            schema=RiskSchema
+        )
         
-        result = chain.invoke({"rendered_prompt": prompt_str})
-        
-        # Parse the JSON response
-        try:
-            content = result.content.strip()
-            if content.startswith("```json"):
-                content = content.split("```json")[1].split("```")[0].strip()
-            
-            risk_data = json.loads(content)
-            state["risk_analysis"] = risk_data
-        except json.JSONDecodeError:
-            state["risk_analysis"] = {"risk": result.content, "confidence": 0.5}
+        state["risk_analysis"] = risk_data.model_dump()
 
     except Exception as e:
         logger.error(f"Risk analysis failed: {e}")

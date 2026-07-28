@@ -31,3 +31,5 @@ PyYAML==6.0.1
 langchain-groq==0.2.1
 langgraph==0.2.56
 python-multipart==0.0.19
+groq==0.11.0
+tenacity==9.0.0

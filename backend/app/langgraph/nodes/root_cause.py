@@ -4,7 +4,7 @@ from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState
 from app.langgraph.prompt_loader import prompt_loader
-from app.langgraph.utils import get_llm
+from app.core.deps import get_ai_client
 
 logger = logging.getLogger(__name__)
 
@@ -15,19 +15,19 @@ def root_cause_node(state: ComplaintState) -> ComplaintState:
         return state
 
     try:
-        llm = get_llm()
-        prompt_str = prompt_loader.get_prompt(
+        sys_prompt, usr_prompt = prompt_loader.get_prompt(
             "root_cause",
             data=state["extracted_data"].model_dump_json(),
             risk=json.dumps(state.get("risk_analysis", {}))
         )
         
-        prompt = PromptTemplate.from_template("{rendered_prompt}")
-        chain = prompt | llm
+        ai_client = get_ai_client()
+        result = ai_client.generate(
+            system_prompt=sys_prompt,
+            user_prompt=usr_prompt
+        )
         
-        result = chain.invoke({"rendered_prompt": prompt_str})
-        
-        state["root_cause"] = result.content
+        state["root_cause"] = result
     except Exception as e:
         logger.error(f"Root cause analysis failed: {e}")
         state["error"] = f"Root cause failed: {str(e)}"

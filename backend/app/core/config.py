@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
 
+    # AI Configuration
+    groq_api_key: str = ""
+    groq_model_name: str = "llama3-70b-8192"
+
     model_config = {
         "env_file": ".env",
         "extra": "ignore",
