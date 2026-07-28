@@ -33,7 +33,13 @@ class ComplaintService:
     async def create_complaint(
         cls, db: AsyncSession, obj_in: ComplaintCreate, current_user: User
     ) -> Complaint:
-        logger.info(f"User {current_user.id} creating complaint for product {obj_in.product_id}")
+        logger.info(
+            "Creating complaint",
+            extra={
+                "user": str(current_user.id),
+                "product": str(obj_in.product_id)
+            }
+        )
         
         complaint_number = await cls._generate_complaint_number(db)
         
@@ -44,7 +50,13 @@ class ComplaintService:
             created_by=current_user.id
         )
         
-        logger.info(f"Complaint {complaint.complaint_number} created successfully.")
+        logger.info(
+            "Complaint created",
+            extra={
+                "complaint": complaint.complaint_number,
+                "user": str(current_user.id)
+            }
+        )
         return complaint
 
     @classmethod
@@ -71,7 +83,13 @@ class ComplaintService:
             )
 
         updated_complaint = await complaint_repo.update(db, db_obj=complaint, obj_in=obj_in)
-        logger.info(f"Complaint {updated_complaint.complaint_number} updated by {current_user.id}")
+        logger.info(
+            "Complaint updated",
+            extra={
+                "complaint": updated_complaint.complaint_number,
+                "user": str(current_user.id)
+            }
+        )
         return updated_complaint
 
     @classmethod
@@ -87,7 +105,13 @@ class ComplaintService:
             )
              
         deleted = await complaint_repo.soft_delete(db, complaint)
-        logger.info(f"Complaint {deleted.complaint_number} deleted by {current_user.id}")
+        logger.info(
+            "Complaint deleted",
+            extra={
+                "complaint": deleted.complaint_number,
+                "user": str(current_user.id)
+            }
+        )
         return deleted
 
     @classmethod
@@ -110,7 +134,14 @@ class ComplaintService:
             )
              
         updated = await complaint_repo.change_status(db, complaint, new_status)
-        logger.info(f"Complaint {updated.complaint_number} status changed to {new_status} by {current_user.id}")
+        logger.info(
+            "Complaint status changed",
+            extra={
+                "complaint": updated.complaint_number,
+                "status": new_status,
+                "user": str(current_user.id)
+            }
+        )
         return updated
 
     @classmethod
