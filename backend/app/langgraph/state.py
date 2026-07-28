@@ -10,8 +10,8 @@ class ExtractionSchema(BaseModel):
     batch_number: str = Field(description="The batch or lot number associated with the product.")
     manufacturing_date: str = Field(description="Manufacturing date in YYYY-MM-DD format.")
     expiry_date: str = Field(description="Expiry date in YYYY-MM-DD format.")
-    customer_id: Optional[str] = Field(None, description="UUID of the customer if identified.")
-    product_id: Optional[str] = Field(None, description="UUID of the product if identified.")
+    customer_name: Optional[str] = Field(None, description="Name of the customer if identified.")
+    product_name: Optional[str] = Field(None, description="Name of the product if identified.")
 
 class ComplaintState(BaseModel):
     """

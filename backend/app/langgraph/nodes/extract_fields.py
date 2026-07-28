@@ -24,8 +24,16 @@ def extract_fields_node(state: ComplaintState) -> Dict[str, Any]:
             user_prompt=usr_prompt,
             schema=ExtractionSchema
         )
-        
         return {"complaint_fields": extracted_data}
+    except ValueError as e:
+        logger.error(f"Parsing failed: {e}")
+        return {
+            "validation_result": {
+                "valid": False,
+                "issues": [f"Failed to parse structured JSON: {str(e)}"]
+            },
+            "errors": [f"Parsing failed: {str(e)}"]
+        }
     except Exception as e:
         logger.error(f"Extraction failed: {e}")
         return {"errors": [f"Extraction failed: {str(e)}"]}
