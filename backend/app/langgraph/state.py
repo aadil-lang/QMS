@@ -4,7 +4,12 @@ from pydantic import BaseModel, Field, ConfigDict
 
 from app.models.complaint import Severity
 
-from app.schemas.ai_responses import RiskAssessmentResponse
+from app.schemas.ai_responses import (
+    RiskAssessmentResponse,
+    SummaryResponse,
+    RootCauseResponse,
+    CAPAResponse
+)
 
 class ExtractionSchema(BaseModel):
     """Structured output expected from the PDF extraction."""
@@ -33,9 +38,9 @@ class ComplaintState(BaseModel):
     
     risk_response: Optional[RiskAssessmentResponse] = Field(default=None, description="Strongly typed Risk Assessment output.")
     
-    summary: Optional[str] = Field(default=None, description="Executive summary of the complaint.")
-    root_cause: Optional[str] = Field(default=None, description="Inferred root cause analysis.")
-    capa: Optional[str] = Field(default=None, description="Recommended Corrective and Preventive Actions.")
+    summary_response: Optional[SummaryResponse] = Field(default=None, description="Strongly typed Executive Summary output.")
+    root_cause_response: Optional[RootCauseResponse] = Field(default=None, description="Strongly typed Root Cause output.")
+    capa_response: Optional[CAPAResponse] = Field(default=None, description="Strongly typed CAPA output.")
     
     # We use Annotated and operator.add so that if multiple nodes return {"errors": ["..."]}, 
     # LangGraph merges them into a single list rather than overwriting.

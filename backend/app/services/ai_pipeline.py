@@ -109,9 +109,14 @@ class AIPipelineService:
             complaint.ai_risk = None
             complaint.ai_confidence = 0.0
             
-        complaint.ai_summary = final_state.get("summary")
-        complaint.ai_root_cause = final_state.get("root_cause")
-        complaint.ai_capa = final_state.get("capa")
+        summary_resp = final_state.get("summary_response")
+        complaint.ai_summary = summary_resp.summary if summary_resp else None
+        
+        rc_resp = final_state.get("root_cause_response")
+        complaint.ai_root_cause = rc_resp.root_cause if rc_resp else None
+        
+        capa_resp = final_state.get("capa_response")
+        complaint.ai_capa = capa_resp.capa if capa_resp else None
         
         db.add(complaint)
         await db.commit()

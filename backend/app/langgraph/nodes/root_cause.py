@@ -1,17 +1,19 @@
 import logging
 import json
+from pydantic import ValidationError
 from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState
 from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
+from app.schemas.ai_responses import RootCauseResponse
 
 from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
 async def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
-    """Infers potential root causes."""
+    """Infers potential root causes using strongly typed Response pattern."""
     logger.info("Executing root_cause_node")
     if state.errors or not state.complaint_fields:
         return {}
@@ -30,12 +32,16 @@ async def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
         )
         
         ai_client = get_ai_client()
-        result = await ai_client.generate(
+        rc_resp = await ai_client.generate_structured(
             system_prompt=sys_prompt,
-            user_prompt=usr_prompt
+            user_prompt=usr_prompt,
+            schema=RootCauseResponse
         )
         
-        return {"root_cause": result}
+        return {"root_cause_response": rc_resp}
+    except ValidationError as e:
+        logger.error(f"Validation failed during root cause generation: {e}")
+        return {"errors": [f"Root cause validation failed: {str(e)}"]}
     except Exception as e:
         logger.error(f"Root cause analysis failed: {e}")
         return {"errors": [f"Root cause failed: {str(e)}"]}

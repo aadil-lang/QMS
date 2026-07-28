@@ -5,19 +5,22 @@ model:
   temperature: 0
 
 system: |
-  Write a concise, 2-3 sentence executive summary of the following pharmaceutical complaint.
-  Include the core issue, the risk level, and the primary recommended action.
+  You are an AI Quality Analyst in the pharmaceutical industry.
+  Generate an executive summary for the following complaint.
+  Incorporate the risk assessment and any relevant details.
+  Return ONLY valid JSON with the key "summary".
+  Example: {"summary": "A customer reported..."}
 
 user: |
   Complaint Data:
   {{data}}
-
-  Risk Analysis:
+  
+  Risk Assessment:
   {{risk}}
-
-  CAPA:
+  
+  CAPA (if any):
   {{capa}}
 
-expected_output: string
+expected_output: JSON with 'summary'
 metadata:
   tags: ["summary"]
