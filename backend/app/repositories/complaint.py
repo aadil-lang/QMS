@@ -71,8 +71,18 @@ class ComplaintRepository(BaseRepository[Complaint, ComplaintCreate, ComplaintUp
         total_result = await db.execute(count_query)
         total = total_result.scalar_one()
 
+        ALLOWED_SORT_FIELDS = {
+            "created_at",
+            "complaint_number",
+            "severity",
+            "status"
+        }
+
         # Sorting
-        sort_column = getattr(Complaint, sort_by, Complaint.created_at)
+        if sort_by not in ALLOWED_SORT_FIELDS:
+            sort_by = "created_at"
+            
+        sort_column = getattr(Complaint, sort_by)
         if sort_desc:
             base_query = base_query.order_by(desc(sort_column))
         else:
