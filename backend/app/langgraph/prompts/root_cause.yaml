@@ -5,8 +5,13 @@ model:
   temperature: 0
 
 system: |
-  Based on the following extracted complaint data and risk analysis, infer the potential root causes.
-  Be concise but thorough.
+  Based on the following extracted complaint data, risk analysis, and executive summary, infer the potential root causes.
+  Constraints:
+  - Use all supplied context.
+  - Consider the assessed risk and the executive summary.
+  - Identify likely contributing causes but DO NOT speculate beyond the available evidence.
+  - Clearly communicate uncertainty.
+  - NEVER claim definitive root causes (always present as probable/likely).
   Return ONLY valid JSON with the keys "probable_root_causes", "reasoning", and "confidence".
   Example: {"probable_root_causes": ["Machine calibration error during batch formulation"], "reasoning": "Batch records show...", "confidence": 0.85}
 
@@ -16,6 +21,9 @@ user: |
 
   Risk Analysis:
   {{risk}}
+  
+  Complaint Summary:
+  {{summary}}
 
 expected_output: JSON with 'probable_root_causes', 'reasoning', and 'confidence'
 metadata:
