@@ -46,7 +46,7 @@ def create_complaint_graph():
             return "human_review"
             
         # Check explicit validation status
-        if state.validation_status and state.validation_status.status == "fail":
+        if state.validation_result and not state.validation_result.valid:
             return "human_review"
             
         return "risk"

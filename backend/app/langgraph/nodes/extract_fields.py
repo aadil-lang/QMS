@@ -1,7 +1,8 @@
 import logging
 from langchain_core.prompts import PromptTemplate
 
-from app.langgraph.state import ComplaintState, ExtractionSchema
+from app.langgraph.state import ComplaintState
+from app.schemas.ai_responses import ExtractionSchema
 from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
 

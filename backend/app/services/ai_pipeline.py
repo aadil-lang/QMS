@@ -69,7 +69,7 @@ class AIPipelineService:
         ext_data = final_state.get("complaint_fields")
         if not ext_data:
             # If extraction blew up, create a placeholder so DB persistence doesn't crash
-            from app.langgraph.state import ExtractionSchema
+            from app.schemas.ai_responses import ExtractionSchema
             ext_data = ExtractionSchema(
                 complaint_type="UNKNOWN",
                 description="Extraction failed. See PDF.",
@@ -165,7 +165,7 @@ class AIPipelineService:
             file=file_meta,
             complaint=ComplaintResponse.model_validate(complaint),
             extracted_fields=final_state.get("complaint_fields"),
-            validation_result=final_state.get("validation_status"),
+            validation_result=final_state.get("validation_result"),
             risk_assessment=final_state.get("risk_response"),
             summary=final_state.get("summary_response"),
             root_cause=final_state.get("root_cause_response"),

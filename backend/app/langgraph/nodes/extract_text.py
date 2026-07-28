@@ -13,18 +13,16 @@ async def extract_text_node(state: ComplaintState) -> Dict[str, Any]:
         return {"errors": ["No PDF file path provided."]}
 
     try:
-        doc = fitz.open(file_path)
-        if doc.is_encrypted:
-            return {"errors": ["Encrypted PDFs are not supported."]}
-
-        extracted_text = []
-        for page_num in range(len(doc)):
-            page = doc.load_page(page_num)
-            text = page.get_text()
-            if text:
-                extracted_text.append(text)
-        
-        doc.close()
+        with fitz.open(file_path) as doc:
+            if doc.is_encrypted:
+                return {"errors": ["Encrypted PDFs are not supported."]}
+    
+            extracted_text = []
+            for page_num in range(len(doc)):
+                page = doc.load_page(page_num)
+                text = page.get_text()
+                if text:
+                    extracted_text.append(text)
         
         full_text = "\n".join(extracted_text)
         if not full_text.strip():

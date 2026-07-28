@@ -5,22 +5,13 @@ from pydantic import BaseModel, Field, ConfigDict
 from app.models.complaint import Severity
 
 from app.schemas.ai_responses import (
+    ExtractionSchema,
+    ValidationResult,
     RiskAssessmentResponse,
     SummaryResponse,
     RootCauseResponse,
     CAPAResponse
 )
-
-class ExtractionSchema(BaseModel):
-    """Structured output expected from the PDF extraction."""
-    complaint_type: str = Field(description="The category or type of the complaint.")
-    description: str = Field(description="Detailed description of the issue or complaint.")
-    severity: str = Field(description="Assessed severity (LOW, MEDIUM, HIGH, CRITICAL).")
-    batch_number: str = Field(description="The batch or lot number associated with the product.")
-    manufacturing_date: str = Field(description="Manufacturing date in YYYY-MM-DD format.")
-    expiry_date: str = Field(description="Expiry date in YYYY-MM-DD format.")
-    customer_name: Optional[str] = Field(None, description="Name of the customer if identified.")
-    product_name: Optional[str] = Field(None, description="Name of the product if identified.")
 
 class ComplaintState(BaseModel):
     """
@@ -34,7 +25,7 @@ class ComplaintState(BaseModel):
     cleaned_text: Optional[str] = Field(default=None, description="Normalized and cleaned text.")
     
     complaint_fields: Optional[ExtractionSchema] = Field(default=None, description="Structured fields extracted from text.")
-    validation_result: Optional[Dict[str, Any]] = Field(default=None, description="Results of validation logic.")
+    validation_result: Optional[ValidationResult] = Field(default=None, description="Results of validation logic.")
     
     risk_response: Optional[RiskAssessmentResponse] = Field(default=None, description="Strongly typed Risk Assessment output.")
     
