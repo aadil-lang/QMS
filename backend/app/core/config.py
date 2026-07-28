@@ -10,12 +10,18 @@ class Settings(BaseSettings):
     debug: bool = False
 
     # Database
-    # Format: postgresql+asyncpg://user:password@host:port/dbname
     database_url: str = "postgresql+asyncpg://pharma_user:pharma_pass@localhost:5432/pharma_qms"
+
+    # JWT
+    # Generate a strong key with: python -c "import secrets; print(secrets.token_hex(32))"
+    secret_key: str = "change-me-in-production"
+    algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
 
     model_config = {
         "env_file": ".env",
-        "extra": "ignore",   # ignore unknown env vars — prevents startup errors
+        "extra": "ignore",
     }
 
 
