@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field, ConfigDict
 
 from app.models.complaint import Severity
 
+from app.schemas.ai_responses import RiskAssessmentResponse
+
 class ExtractionSchema(BaseModel):
     """Structured output expected from the PDF extraction."""
     complaint_type: str = Field(description="The category or type of the complaint.")
@@ -29,9 +31,7 @@ class ComplaintState(BaseModel):
     complaint_fields: Optional[ExtractionSchema] = Field(default=None, description="Structured fields extracted from text.")
     validation_result: Optional[Dict[str, Any]] = Field(default=None, description="Results of validation logic.")
     
-    risk_level: Optional[Severity] = Field(default=None, description="Assessed risk level mapped to Severity enum.")
-    reasoning: Optional[str] = Field(default=None, description="Reasoning for the risk assessment.")
-    confidence: Optional[float] = Field(default=None, description="Confidence score (0.0 to 1.0) of the risk assessment.")
+    risk_response: Optional[RiskAssessmentResponse] = Field(default=None, description="Strongly typed Risk Assessment output.")
     
     summary: Optional[str] = Field(default=None, description="Executive summary of the complaint.")
     root_cause: Optional[str] = Field(default=None, description="Inferred root cause analysis.")

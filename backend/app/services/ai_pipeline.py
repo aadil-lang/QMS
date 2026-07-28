@@ -101,8 +101,13 @@ class AIPipelineService:
         # 4. Patch with AI generated fields
         complaint.status = ComplaintStatus.AI_ANALYZED
         
-        complaint.ai_risk = final_state.get("risk_level")
-        complaint.ai_confidence = float(final_state.get("confidence", 0.0))
+        risk_resp = final_state.get("risk_response")
+        if risk_resp:
+            complaint.ai_risk = risk_resp.risk_level
+            complaint.ai_confidence = float(risk_resp.confidence)
+        else:
+            complaint.ai_risk = None
+            complaint.ai_confidence = 0.0
             
         complaint.ai_summary = final_state.get("summary")
         complaint.ai_root_cause = final_state.get("root_cause")

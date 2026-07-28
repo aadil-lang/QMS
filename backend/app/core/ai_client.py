@@ -2,7 +2,7 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from typing import TypeVar, Type, Any, Dict, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from groq import AsyncGroq, APIError, APIConnectionError, RateLimitError, APITimeoutError
 from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type
@@ -85,7 +85,8 @@ class GroqClient(AIClient):
         retry=(retry_if_exception_type(APIConnectionError) | 
                retry_if_exception_type(RateLimitError) | 
                retry_if_exception_type(APITimeoutError) |
-               retry_if_exception_type(ValueError)), # Retry on JSON decode failures
+               retry_if_exception_type(ValueError) |
+               retry_if_exception_type(ValidationError)), # Retry on JSON decode or schema failures
         reraise=True
     )
     async def generate_structured(self, system_prompt: str, user_prompt: str, schema: Type[T], **kwargs) -> T:
@@ -109,9 +110,10 @@ class GroqClient(AIClient):
             # Parse into Pydantic model
             parsed_data = json.loads(content)
             return schema(**parsed_data)
-        except (json.JSONDecodeError, ValueError) as e:
+        except (json.JSONDecodeError, ValueError, ValidationError) as e:
             logger.warning(f"Failed to parse LLM response into schema {schema.__name__}: {e}")
-            raise ValueError(f"Invalid JSON response from LLM: {e}")
+            logger.debug(f"Raw LLM Output: {content}")
+            raise ValueError(f"Invalid structured response from LLM: {e}")
         except APIError as e:
             logger.error(f"Groq API Error during structured generation: {e}")
             raise

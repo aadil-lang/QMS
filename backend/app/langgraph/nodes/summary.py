@@ -18,9 +18,9 @@ async def summary_node(state: ComplaintState) -> Dict[str, Any]:
 
     try:
         risk_data = {
-            "level": state.risk_level.value if state.risk_level else "Unknown",
-            "reasoning": state.reasoning or "No reasoning provided",
-            "confidence": state.confidence
+            "level": state.risk_response.risk_level.value if state.risk_response else "Unknown",
+            "reasoning": state.risk_response.reasoning if state.risk_response else "No reasoning provided",
+            "confidence": state.risk_response.confidence if state.risk_response else 0.0
         }
         
         sys_prompt, usr_prompt = prompt_loader.get_prompt(
