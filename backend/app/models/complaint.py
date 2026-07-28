@@ -89,8 +89,8 @@ class Complaint(Base):
     )
 
     # Relationships
-    customer: Mapped["Customer"] = relationship()
-    product: Mapped["Product"] = relationship()
+    customer: Mapped["Customer"] = relationship(back_populates="complaints")
+    product: Mapped["Product"] = relationship(back_populates="complaints")
     creator: Mapped["User"] = relationship()
 
     def __repr__(self) -> str:
