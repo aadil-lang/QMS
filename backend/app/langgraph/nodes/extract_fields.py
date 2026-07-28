@@ -2,7 +2,7 @@ import logging
 from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState, ExtractionSchema
-from app.langgraph.prompts import EXTRACTION_PROMPT
+from app.langgraph.prompt_loader import prompt_loader
 from app.langgraph.utils import get_llm
 
 logger = logging.getLogger(__name__)
@@ -16,10 +16,14 @@ def extract_fields_node(state: ComplaintState) -> ComplaintState:
     try:
         llm = get_llm()
         structured_llm = llm.with_structured_output(ExtractionSchema)
-        prompt = PromptTemplate.from_template(EXTRACTION_PROMPT)
+        
+        prompt_str = prompt_loader.get_prompt("extract_fields", text=state["clean_text"])
+        
+        # We pass the fully rendered string safely to avoid PromptTemplate crashing on raw braces
+        prompt = PromptTemplate.from_template("{rendered_prompt}")
         chain = prompt | structured_llm
         
-        extracted_data = chain.invoke({"text": state["clean_text"]})
+        extracted_data = chain.invoke({"rendered_prompt": prompt_str})
         state["extracted_data"] = extracted_data
     except Exception as e:
         logger.error(f"Extraction failed: {e}")

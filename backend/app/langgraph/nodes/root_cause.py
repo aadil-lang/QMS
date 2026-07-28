@@ -3,7 +3,7 @@ import json
 from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState
-from app.langgraph.prompts import ROOT_CAUSE_PROMPT
+from app.langgraph.prompt_loader import prompt_loader
 from app.langgraph.utils import get_llm
 
 logger = logging.getLogger(__name__)
@@ -16,13 +16,16 @@ def root_cause_node(state: ComplaintState) -> ComplaintState:
 
     try:
         llm = get_llm()
-        prompt = PromptTemplate.from_template(ROOT_CAUSE_PROMPT)
+        prompt_str = prompt_loader.get_prompt(
+            "root_cause",
+            data=state["extracted_data"].model_dump_json(),
+            risk=json.dumps(state.get("risk_analysis", {}))
+        )
+        
+        prompt = PromptTemplate.from_template("{rendered_prompt}")
         chain = prompt | llm
         
-        result = chain.invoke({
-            "data": state["extracted_data"].model_dump_json(),
-            "risk": json.dumps(state.get("risk_analysis", {}))
-        })
+        result = chain.invoke({"rendered_prompt": prompt_str})
         
         state["root_cause"] = result.content
     except Exception as e:

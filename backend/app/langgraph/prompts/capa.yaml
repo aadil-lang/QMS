@@ -1,0 +1,20 @@
+name: capa
+version: "1.0"
+description: Recommends Corrective and Preventive Actions (CAPA).
+model:
+  temperature: 0
+
+system: |
+  Based on the complaint data, risk analysis, and potential root cause, recommend Corrective and Preventive Actions (CAPA).
+  Keep recommendations actionable and specific to pharmaceutical manufacturing standards.
+
+user: |
+  Complaint Data:
+  {{data}}
+
+  Root Cause:
+  {{root_cause}}
+
+expected_output: string
+metadata:
+  tags: ["capa"]

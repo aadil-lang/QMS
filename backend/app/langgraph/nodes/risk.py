@@ -3,7 +3,7 @@ import json
 from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState
-from app.langgraph.prompts import RISK_ANALYSIS_PROMPT
+from app.langgraph.prompt_loader import prompt_loader
 from app.langgraph.utils import get_llm
 
 logger = logging.getLogger(__name__)
@@ -16,10 +16,12 @@ def risk_node(state: ComplaintState) -> ComplaintState:
 
     try:
         llm = get_llm()
-        prompt = PromptTemplate.from_template(RISK_ANALYSIS_PROMPT)
+        prompt_str = prompt_loader.get_prompt("risk_assessment", data=state["extracted_data"].model_dump_json())
+        
+        prompt = PromptTemplate.from_template("{rendered_prompt}")
         chain = prompt | llm
         
-        result = chain.invoke({"data": state["extracted_data"].model_dump_json()})
+        result = chain.invoke({"rendered_prompt": prompt_str})
         
         # Parse the JSON response
         try:

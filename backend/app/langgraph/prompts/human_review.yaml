@@ -1,0 +1,13 @@
+name: human_review
+version: "1.0"
+description: Placeholder for human-in-the-loop review.
+model:
+  temperature: 0
+
+system: |
+  # This prompt is currently a scaffold since human_review is a pass-through node awaiting Checkpointer setup.
+user: |
+  # Scaffold
+expected_output: string
+metadata:
+  tags: ["human_in_the_loop"]

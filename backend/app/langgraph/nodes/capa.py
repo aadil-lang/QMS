@@ -2,7 +2,7 @@ import logging
 from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState
-from app.langgraph.prompts import CAPA_PROMPT
+from app.langgraph.prompt_loader import prompt_loader
 from app.langgraph.utils import get_llm
 
 logger = logging.getLogger(__name__)
@@ -15,13 +15,16 @@ def capa_node(state: ComplaintState) -> ComplaintState:
 
     try:
         llm = get_llm()
-        prompt = PromptTemplate.from_template(CAPA_PROMPT)
+        prompt_str = prompt_loader.get_prompt(
+            "capa",
+            data=state["extracted_data"].model_dump_json(),
+            root_cause=state.get("root_cause", "")
+        )
+        
+        prompt = PromptTemplate.from_template("{rendered_prompt}")
         chain = prompt | llm
         
-        result = chain.invoke({
-            "data": state["extracted_data"].model_dump_json(),
-            "root_cause": state.get("root_cause", "")
-        })
+        result = chain.invoke({"rendered_prompt": prompt_str})
         
         state["capa"] = result.content
     except Exception as e:

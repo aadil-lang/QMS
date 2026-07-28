@@ -3,7 +3,7 @@ import json
 from langchain_core.prompts import PromptTemplate
 
 from app.langgraph.state import ComplaintState
-from app.langgraph.prompts import SUMMARY_PROMPT
+from app.langgraph.prompt_loader import prompt_loader
 from app.langgraph.utils import get_llm
 
 logger = logging.getLogger(__name__)
@@ -16,14 +16,17 @@ def summary_node(state: ComplaintState) -> ComplaintState:
 
     try:
         llm = get_llm()
-        prompt = PromptTemplate.from_template(SUMMARY_PROMPT)
+        prompt_str = prompt_loader.get_prompt(
+            "summary",
+            data=state["extracted_data"].model_dump_json(),
+            risk=json.dumps(state.get("risk_analysis", {})),
+            capa=state.get("capa", "")
+        )
+        
+        prompt = PromptTemplate.from_template("{rendered_prompt}")
         chain = prompt | llm
         
-        result = chain.invoke({
-            "data": state["extracted_data"].model_dump_json(),
-            "risk": json.dumps(state.get("risk_analysis", {})),
-            "capa": state.get("capa", "")  # Note: CAPA might not be generated yet depending on graph order
-        })
+        result = chain.invoke({"rendered_prompt": prompt_str})
         
         state["summary"] = result.content
     except Exception as e:

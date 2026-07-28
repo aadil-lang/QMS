@@ -1,0 +1,23 @@
+name: summary
+version: "1.0"
+description: Generates a short executive summary.
+model:
+  temperature: 0
+
+system: |
+  Write a concise, 2-3 sentence executive summary of the following pharmaceutical complaint.
+  Include the core issue, the risk level, and the primary recommended action.
+
+user: |
+  Complaint Data:
+  {{data}}
+
+  Risk Analysis:
+  {{risk}}
+
+  CAPA:
+  {{capa}}
+
+expected_output: string
+metadata:
+  tags: ["summary"]

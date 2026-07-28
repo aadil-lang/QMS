@@ -1,0 +1,14 @@
+name: validation
+version: "1.0"
+description: Validates extraction logic (currently implemented purely in Python).
+model:
+  temperature: 0
+
+system: |
+  # This prompt is currently a scaffold since validation is handled via Pydantic and regex in Python.
+  # It is reserved for future LLM-based logical validation (e.g. sanity checking dates).
+user: |
+  # Scaffold
+expected_output: json
+metadata:
+  tags: ["validation"]
