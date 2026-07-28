@@ -18,7 +18,8 @@ async def summary_node(state: ComplaintState) -> Dict[str, Any]:
 
     try:
         risk_data = {
-            "risk": state.risk_assessment,
+            "level": state.risk_level.value if state.risk_level else "Unknown",
+            "reasoning": state.reasoning or "No reasoning provided",
             "confidence": state.confidence
         }
         
