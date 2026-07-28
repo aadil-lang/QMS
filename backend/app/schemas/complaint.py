@@ -51,6 +51,13 @@ class ComplaintUpdate(BaseModel):
     severity: Optional[Severity] = None
     source: Optional[ComplaintSource] = None
     uploaded_file_path: Optional[str] = None
+    
+    # AI Fields
+    ai_summary: Optional[str] = None
+    ai_risk: Optional[str] = None
+    ai_confidence: Optional[float] = None
+    ai_root_cause: Optional[str] = None
+    ai_capa: Optional[str] = None
 
 
 class ComplaintStatusUpdate(BaseModel):
@@ -69,6 +76,13 @@ class ComplaintResponse(ComplaintBase):
     created_at: datetime
     updated_at: datetime
     deleted_at: Optional[datetime] = None
+
+    # AI Fields
+    ai_summary: Optional[str] = None
+    ai_risk: Optional[str] = None
+    ai_confidence: Optional[float] = None
+    ai_root_cause: Optional[str] = None
+    ai_capa: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

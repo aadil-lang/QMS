@@ -74,6 +74,13 @@ class Complaint(Base):
     
     uploaded_file_path: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
+    # AI Fields
+    ai_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    ai_risk: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    ai_confidence: Mapped[Optional[float]] = mapped_column(nullable=True)
+    ai_root_cause: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    ai_capa: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
     # Audit fields
     created_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id"), nullable=False
