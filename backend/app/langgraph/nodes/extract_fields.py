@@ -5,16 +5,18 @@ from app.langgraph.state import ComplaintState, ExtractionSchema
 from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
 
+from typing import Any, Dict
+
 logger = logging.getLogger(__name__)
 
-def extract_fields_node(state: ComplaintState) -> ComplaintState:
+def extract_fields_node(state: ComplaintState) -> Dict[str, Any]:
     """Extracts structured JSON from cleaned text."""
     logger.info("Executing extract_fields_node")
-    if state.get("error") or not state.get("clean_text"):
-        return state
+    if state.errors or not state.cleaned_text:
+        return {}
 
     try:
-        sys_prompt, usr_prompt = prompt_loader.get_prompt("extract_fields", text=state["clean_text"])
+        sys_prompt, usr_prompt = prompt_loader.get_prompt("extract_fields", text=state.cleaned_text)
         
         ai_client = get_ai_client()
         extracted_data = ai_client.generate_structured(
@@ -23,9 +25,7 @@ def extract_fields_node(state: ComplaintState) -> ComplaintState:
             schema=ExtractionSchema
         )
         
-        state["extracted_data"] = extracted_data
+        return {"complaint_fields": extracted_data}
     except Exception as e:
         logger.error(f"Extraction failed: {e}")
-        state["error"] = f"Extraction failed: {str(e)}"
-    
-    return state
+        return {"errors": [f"Extraction failed: {str(e)}"]}

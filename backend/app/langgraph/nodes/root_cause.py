@@ -6,19 +6,26 @@ from app.langgraph.state import ComplaintState
 from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
 
+from typing import Any, Dict
+
 logger = logging.getLogger(__name__)
 
-def root_cause_node(state: ComplaintState) -> ComplaintState:
+def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
     """Infers potential root causes."""
     logger.info("Executing root_cause_node")
-    if state.get("error") or not state.get("extracted_data"):
-        return state
+    if state.errors or not state.complaint_fields:
+        return {}
 
     try:
+        risk_data = {
+            "risk": state.risk_assessment,
+            "confidence": state.confidence
+        }
+        
         sys_prompt, usr_prompt = prompt_loader.get_prompt(
             "root_cause",
-            data=state["extracted_data"].model_dump_json(),
-            risk=json.dumps(state.get("risk_analysis", {}))
+            data=state.complaint_fields.model_dump_json(),
+            risk=json.dumps(risk_data)
         )
         
         ai_client = get_ai_client()
@@ -27,9 +34,7 @@ def root_cause_node(state: ComplaintState) -> ComplaintState:
             user_prompt=usr_prompt
         )
         
-        state["root_cause"] = result
+        return {"root_cause": result}
     except Exception as e:
         logger.error(f"Root cause analysis failed: {e}")
-        state["error"] = f"Root cause failed: {str(e)}"
-
-    return state
+        return {"errors": [f"Root cause failed: {str(e)}"]}

@@ -1,5 +1,6 @@
-from typing import TypedDict, Optional, Dict, Any
-from pydantic import BaseModel, Field
+from typing import Optional, Dict, Any, Annotated
+import operator
+from pydantic import BaseModel, Field, ConfigDict
 
 class ExtractionSchema(BaseModel):
     """Structured output expected from the PDF extraction."""
@@ -12,15 +13,29 @@ class ExtractionSchema(BaseModel):
     customer_id: Optional[str] = Field(None, description="UUID of the customer if identified.")
     product_id: Optional[str] = Field(None, description="UUID of the product if identified.")
 
-class ComplaintState(TypedDict):
-    """The state dictionary passed between LangGraph nodes."""
-    pdf_bytes: Optional[bytes]
-    raw_text: Optional[str]
-    clean_text: Optional[str]
-    extracted_data: Optional[ExtractionSchema]
-    validation_results: Optional[Dict[str, Any]]
-    risk_analysis: Optional[Dict[str, Any]]
-    summary: Optional[str]
-    root_cause: Optional[str]
-    capa: Optional[str]
-    error: Optional[str]
+class ComplaintState(BaseModel):
+    """
+    Strongly typed, immutable state object passed between LangGraph nodes.
+    Nodes must return a dictionary of updates rather than mutating this instance.
+    """
+    model_config = ConfigDict(frozen=True)
+
+    uploaded_file: Optional[bytes] = Field(default=None, description="Raw bytes of the uploaded PDF.")
+    document_text: Optional[str] = Field(default=None, description="Raw text extracted from the PDF.")
+    cleaned_text: Optional[str] = Field(default=None, description="Normalized and cleaned text.")
+    
+    complaint_fields: Optional[ExtractionSchema] = Field(default=None, description="Structured fields extracted from text.")
+    validation_result: Optional[Dict[str, Any]] = Field(default=None, description="Results of validation logic.")
+    
+    risk_assessment: Optional[str] = Field(default=None, description="Description of the assessed risk.")
+    confidence: Optional[float] = Field(default=None, description="Confidence score (0.0 to 1.0) of the risk assessment.")
+    
+    summary: Optional[str] = Field(default=None, description="Executive summary of the complaint.")
+    root_cause: Optional[str] = Field(default=None, description="Inferred root cause analysis.")
+    capa: Optional[str] = Field(default=None, description="Recommended Corrective and Preventive Actions.")
+    
+    # We use Annotated and operator.add so that if multiple nodes return {"errors": ["..."]}, 
+    # LangGraph merges them into a single list rather than overwriting.
+    errors: Annotated[list[str], operator.add] = Field(default_factory=list, description="List of accumulated errors.")
+    
+    final_response: Optional[Dict[str, Any]] = Field(default=None, description="The final structured JSON output of the pipeline.")

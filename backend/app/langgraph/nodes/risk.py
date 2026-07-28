@@ -7,20 +7,22 @@ from pydantic import BaseModel
 from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
 
+from typing import Any, Dict
+
 logger = logging.getLogger(__name__)
 
 class RiskSchema(BaseModel):
     risk: str
     confidence: float
 
-def risk_node(state: ComplaintState) -> ComplaintState:
+def risk_node(state: ComplaintState) -> Dict[str, Any]:
     """Analyzes risk and confidence."""
     logger.info("Executing risk_node")
-    if state.get("error") or not state.get("extracted_data"):
-        return state
+    if state.errors or not state.complaint_fields:
+        return {}
 
     try:
-        sys_prompt, usr_prompt = prompt_loader.get_prompt("risk_assessment", data=state["extracted_data"].model_dump_json())
+        sys_prompt, usr_prompt = prompt_loader.get_prompt("risk_assessment", data=state.complaint_fields.model_dump_json())
         
         ai_client = get_ai_client()
         risk_data = ai_client.generate_structured(
@@ -29,10 +31,11 @@ def risk_node(state: ComplaintState) -> ComplaintState:
             schema=RiskSchema
         )
         
-        state["risk_analysis"] = risk_data.model_dump()
+        return {
+            "risk_assessment": risk_data.risk,
+            "confidence": risk_data.confidence
+        }
 
     except Exception as e:
         logger.error(f"Risk analysis failed: {e}")
-        state["error"] = f"Risk analysis failed: {str(e)}"
-
-    return state
+        return {"errors": [f"Risk analysis failed: {str(e)}"]}

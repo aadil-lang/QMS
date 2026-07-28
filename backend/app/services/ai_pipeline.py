@@ -26,29 +26,22 @@ class AIPipelineService:
         
         # 1. Run LangGraph Workflow (includes PDF Extraction now)
         initial_state = {
-            "pdf_bytes": pdf_bytes,
-            "raw_text": None,
-            "clean_text": None,
-            "extracted_data": None,
-            "validation_results": None,
-            "risk_analysis": None,
-            "summary": None,
-            "root_cause": None,
-            "capa": None,
-            "error": None
+            "uploaded_file": pdf_bytes
         }
         
         logger.info("Invoking LangGraph complaint_graph")
         final_state = complaint_graph.invoke(initial_state)
         
-        if final_state.get("error"):
-            logger.error(f"LangGraph failed: {final_state['error']}")
+        if final_state.get("errors"):
+            # Since errors is a list, join them for the log
+            err_msg = "; ".join(final_state["errors"])
+            logger.error(f"LangGraph failed: {err_msg}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"AI processing failed: {final_state['error']}"
+                detail=f"AI processing failed: {err_msg}"
             )
             
-        ext_data = final_state.get("extracted_data")
+        ext_data = final_state.get("complaint_fields")
         if not ext_data:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -96,16 +89,8 @@ class AIPipelineService:
         # 4. Patch with AI generated fields
         complaint.status = ComplaintStatus.AI_ANALYZED
         
-        # Risk analysis parsing
-        risk_data = final_state.get("risk_analysis", {})
-        if isinstance(risk_data, dict):
-            complaint.ai_risk = risk_data.get("risk", str(risk_data))[:100]
-            try:
-                complaint.ai_confidence = float(risk_data.get("confidence", 0.0))
-            except (ValueError, TypeError):
-                complaint.ai_confidence = 0.0
-        else:
-            complaint.ai_risk = str(risk_data)[:100]
+        complaint.ai_risk = final_state.get("risk_assessment", "")[:100]
+        complaint.ai_confidence = float(final_state.get("confidence", 0.0))
             
         complaint.ai_summary = final_state.get("summary")
         complaint.ai_root_cause = final_state.get("root_cause")
