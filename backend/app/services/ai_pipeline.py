@@ -6,7 +6,6 @@ from fastapi import HTTPException, status
 
 from app.models.user import User
 from app.models.complaint import Complaint, ComplaintStatus, Severity, ComplaintSource
-from app.services.pdf import pdf_extraction_service
 from app.services.complaint import complaint_service
 from app.langgraph.graph import complaint_graph
 from app.schemas.complaint import ComplaintCreate
@@ -25,14 +24,15 @@ class AIPipelineService:
     ) -> Complaint:
         logger.info(f"Starting AI pipeline for customer {customer_id}, product {product_id}")
         
-        # 1. Extract text using PyMuPDF
-        pdf_text = pdf_extraction_service.extract_text_from_bytes(pdf_bytes)
-        
-        # 2. Run LangGraph Workflow
+        # 1. Run LangGraph Workflow (includes PDF Extraction now)
         initial_state = {
-            "pdf_text": pdf_text,
+            "pdf_bytes": pdf_bytes,
+            "raw_text": None,
+            "clean_text": None,
             "extracted_data": None,
+            "validation_results": None,
             "risk_analysis": None,
+            "summary": None,
             "root_cause": None,
             "capa": None,
             "error": None

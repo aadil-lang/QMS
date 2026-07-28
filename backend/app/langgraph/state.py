@@ -14,7 +14,9 @@ class ExtractionSchema(BaseModel):
 
 class ComplaintState(TypedDict):
     """The state dictionary passed between LangGraph nodes."""
-    pdf_text: str
+    pdf_bytes: Optional[bytes]
+    raw_text: Optional[str]
+    clean_text: Optional[str]
     extracted_data: Optional[ExtractionSchema]
     validation_results: Optional[Dict[str, Any]]
     risk_analysis: Optional[Dict[str, Any]]
