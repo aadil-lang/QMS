@@ -7,6 +7,7 @@ from app.models.complaint import (
     Severity,
     ComplaintSource,
 )
+from app.models.document import Document
 
 __all__ = [
     "User",
@@ -17,4 +18,5 @@ __all__ = [
     "ComplaintStatus",
     "Severity",
     "ComplaintSource",
+    "Document",
 ]

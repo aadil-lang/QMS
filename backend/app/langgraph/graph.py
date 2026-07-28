@@ -28,6 +28,9 @@ def create_complaint_graph():
     workflow.add_node("human_review", human_review_node)
 
     # Define edges (Sequential flow)
+    # TODO(Parallelization): In the future, independent nodes can execute concurrently.
+    # For example, after `validate`, the `risk` and `summary` nodes can be refactored 
+    # to run in parallel if their prompt dependencies are decoupled.
     workflow.add_edge(START, "extract_text")
     workflow.add_edge("extract_text", "clean_text")
     workflow.add_edge("clean_text", "extract_fields")

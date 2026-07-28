@@ -3,7 +3,7 @@ import uuid
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Text, func
+from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Text, func, CheckConstraint, Float
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -73,12 +73,25 @@ class Complaint(Base):
         nullable=False, default=ComplaintSource.MANUAL
     )
     
+    # TODO: In the future, this should reference Document.id 
+    # e.g., document_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("documents.id"))
     uploaded_file_path: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
     # AI Fields
     ai_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    ai_risk: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    ai_confidence: Mapped[Optional[float]] = mapped_column(nullable=True)
+    
+    # We reuse the existing Severity enum for ai_risk to maintain consistency with the primary severity field
+    ai_risk: Mapped[Optional[Severity]] = mapped_column(
+        Enum(Severity, name="severity_enum", create_type=False), nullable=True
+    )
+    
+    # ai_confidence is stored as a decimal (0.0 to 1.0)
+    ai_confidence: Mapped[Optional[float]] = mapped_column(
+        Float,
+        CheckConstraint("ai_confidence >= 0.0 AND ai_confidence <= 1.0", name="chk_ai_confidence_range"),
+        nullable=True
+    )
+    
     ai_root_cause: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     ai_capa: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 

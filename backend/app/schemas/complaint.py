@@ -36,8 +36,8 @@ class ComplaintBase(BaseModel):
     @model_validator(mode="after")
     def validate_dates(self) -> "ComplaintBase":
         if self.manufacturing_date and self.expiry_date:
-            if self.expiry_date < self.manufacturing_date:
-                raise ValueError("Expiry date cannot be before the manufacturing date.")
+            if self.expiry_date <= self.manufacturing_date:
+                raise ValueError("Expiry date must be strictly after the manufacturing date.")
         return self
 
 
@@ -65,8 +65,8 @@ class ComplaintUpdate(BaseModel):
     
     # AI Fields
     ai_summary: Optional[str] = None
-    ai_risk: Optional[str] = None
-    ai_confidence: Optional[float] = None
+    ai_risk: Optional[Severity] = None
+    ai_confidence: Optional[float] = Field(None, ge=0.0, le=1.0, description="Confidence score between 0.0 and 1.0")
     ai_root_cause: Optional[str] = None
     ai_capa: Optional[str] = None
 
@@ -80,8 +80,8 @@ class ComplaintUpdate(BaseModel):
     @model_validator(mode="after")
     def validate_dates(self) -> "ComplaintUpdate":
         if self.manufacturing_date and self.expiry_date:
-            if self.expiry_date < self.manufacturing_date:
-                raise ValueError("Expiry date cannot be before the manufacturing date.")
+            if self.expiry_date <= self.manufacturing_date:
+                raise ValueError("Expiry date must be strictly after the manufacturing date.")
         return self
 
 
@@ -104,7 +104,7 @@ class ComplaintResponse(ComplaintBase):
 
     # AI Fields
     ai_summary: Optional[str] = None
-    ai_risk: Optional[str] = None
+    ai_risk: Optional[Severity] = None
     ai_confidence: Optional[float] = None
     ai_root_cause: Optional[str] = None
     ai_capa: Optional[str] = None
