@@ -7,7 +7,8 @@ from fastapi import UploadFile, HTTPException, status
 
 from app.schemas.upload import UploadResponse, FileMetadata
 from app.services.pdf_service import pdf_service
-from app.services.text_cleaner import text_cleaner
+from typing import Tuple
+from app.schemas.upload import FileMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +17,7 @@ MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
 
 class UploadService:
     @staticmethod
-    async def process_upload(file: UploadFile) -> UploadResponse:
+    async def process_upload(file: UploadFile) -> Tuple[bytes, FileMetadata]:
         logger.info(f"Upload started for file: {file.filename}")
         
         # 1. Validate MIME type
@@ -64,19 +65,7 @@ class UploadService:
                 detail="An error occurred while saving the file."
             )
             
-        # 4. Extract Text
-        logger.info("Initiating PDF text extraction.")
-        # PDFService requires a filepath
-        raw_text = pdf_service.extract_text(storage_path)
-        
-        # 5. Clean Text
-        logger.info("Initiating text cleaning.")
-        cleaned_text = text_cleaner.clean(raw_text)
-        
-        # TODO(LangGraph): In the future, we can call LangGraphPipeline.analyze(cleaned_text) here
-        # or have the client call a separate endpoint with the extracted text / file_id.
-        
-        # 6. Construct Response
+        # 4. Construct Metadata
         metadata = FileMetadata(
             id=file_id,
             filename=storage_filename,
@@ -87,12 +76,8 @@ class UploadService:
             uploaded_at=datetime.utcnow()
         )
         
-        logger.info(f"Upload and processing completed successfully for {file_id}.")
+        logger.info(f"Upload completed successfully for {file_id}. Ready for AI Pipeline.")
         
-        return UploadResponse(
-            success=True,
-            file=metadata,
-            text=cleaned_text
-        )
+        return file_bytes, metadata
 
 upload_service = UploadService()

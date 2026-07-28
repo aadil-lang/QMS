@@ -3,14 +3,18 @@ import os
 import tempfile
 from uuid import UUID
 from datetime import datetime
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
 from app.models.user import User
+from app.models.customer import Customer
+from app.models.product import Product
 from app.models.complaint import Complaint, ComplaintStatus, Severity, ComplaintSource
 from app.services.complaint import complaint_service
 from app.langgraph.graph import complaint_graph
-from app.schemas.complaint import ComplaintCreate
+from app.schemas.complaint import ComplaintCreate, ComplaintResponse
+from app.schemas.upload import ComplaintAnalysisResponse, FileMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -20,13 +24,24 @@ class AIPipelineService:
         cls, 
         db: AsyncSession, 
         pdf_bytes: bytes, 
+        file_meta: FileMetadata,
         customer_id: UUID, 
         product_id: UUID, 
-        current_user: User
-    ) -> Complaint:
+        current_user: User,
+        complaint_type_override: str | None = None
+    ) -> ComplaintAnalysisResponse:
         logger.info(f"Starting AI pipeline for customer {customer_id}, product {product_id}")
         
-        # 1. Write bytes to a temporary file to avoid State Bloat
+        # 0. Validate Customer and Product exist
+        customer = await db.execute(select(Customer).filter(Customer.id == customer_id))
+        if not customer.scalar_one_or_none():
+            raise HTTPException(status_code=400, detail=f"Customer with ID {customer_id} not found.")
+            
+        product = await db.execute(select(Product).filter(Product.id == product_id))
+        if not product.scalar_one_or_none():
+            raise HTTPException(status_code=400, detail=f"Product with ID {product_id} not found.")
+            
+        # 1. Write bytes to a temporary file for PyMuPDF
         with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
             tmp_file.write(pdf_bytes)
             tmp_file_path = tmp_file.name
@@ -37,27 +52,31 @@ class AIPipelineService:
                 "uploaded_file_path": tmp_file_path
             }
             
-            logger.info("Invoking LangGraph complaint_graph asynchronously")
+            logger.info("Invoking LangGraph complaint_graph synchronously")
             final_state = await complaint_graph.ainvoke(initial_state)
             
             if final_state.get("errors"):
-                # Since errors is a list, join them for the log
                 err_msg = "; ".join(final_state["errors"])
                 logger.error(f"LangGraph failed: {err_msg}")
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=f"AI processing failed: {err_msg}"
-                )
+                # We do not raise an HTTP 500 here anymore, because we want to return 
+                # the HumanReview failure safely via the response. 
+                # If extraction completely blew up, the human_review node will catch it.
         finally:
-            # Cleanup the temporary file
             if os.path.exists(tmp_file_path):
                 os.remove(tmp_file_path)
             
+        # 3. Handle Extraction Fallbacks
         ext_data = final_state.get("complaint_fields")
         if not ext_data:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="AI failed to extract required data from the PDF."
+            # If extraction blew up, create a placeholder so DB persistence doesn't crash
+            from app.langgraph.state import ExtractionSchema
+            ext_data = ExtractionSchema(
+                complaint_type="UNKNOWN",
+                description="Extraction failed. See PDF.",
+                severity="UNKNOWN",
+                batch_number="UNKNOWN",
+                manufacturing_date="1970-01-01",
+                expiry_date="1970-01-01"
             )
             
         # Parse Dates safely
@@ -73,7 +92,6 @@ class AIPipelineService:
         except ValueError:
             pass
 
-        # Ensure Severity maps correctly
         severity_mapping = {
             "LOW": Severity.LOW,
             "MEDIUM": Severity.MEDIUM,
@@ -81,24 +99,26 @@ class AIPipelineService:
             "CRITICAL": Severity.CRITICAL
         }
         severity_val = severity_mapping.get(ext_data.severity.upper(), Severity.MEDIUM)
+        
+        final_complaint_type = complaint_type_override if complaint_type_override else ext_data.complaint_type
 
-        # 3. Create Complaint Record via existing service
+        # 4. Create Complaint Record via existing service
         complaint_in = ComplaintCreate(
             customer_id=customer_id,
             product_id=product_id,
-            batch_number=ext_data.batch_number[:100],  # safety truncation
+            batch_number=ext_data.batch_number[:100], 
             manufacturing_date=mfg_date,
             expiry_date=exp_date,
-            complaint_type=ext_data.complaint_type[:100],
+            complaint_type=final_complaint_type[:100],
             description=ext_data.description,
             severity=severity_val,
-            source=ComplaintSource.PDF
+            source=ComplaintSource.PDF,
+            uploaded_file_path=file_meta.storage_path
         )
         
-        # We save this to the DB using our service (generates sequence, sets status to UPLOADED)
         complaint = await complaint_service.create_complaint(db, complaint_in, current_user)
         
-        # 4. Patch with AI generated fields
+        # 5. Patch with AI generated fields
         complaint.status = ComplaintStatus.AI_ANALYZED
         
         risk_resp = final_state.get("risk_response")
@@ -139,6 +159,19 @@ class AIPipelineService:
             extra={"complaint": complaint.complaint_number, "user": str(current_user.id)}
         )
         
-        return complaint
+        # 6. Return rich API response
+        return ComplaintAnalysisResponse(
+            success=True,
+            file=file_meta,
+            complaint=ComplaintResponse.model_validate(complaint),
+            extracted_fields=final_state.get("complaint_fields"),
+            validation_result=final_state.get("validation_status"),
+            risk_assessment=final_state.get("risk_response"),
+            summary=final_state.get("summary_response"),
+            root_cause=final_state.get("root_cause_response"),
+            capa=final_state.get("capa_response"),
+            human_review=final_state.get("human_review_response"),
+            errors=final_state.get("errors", [])
+        )
 
 ai_pipeline_service = AIPipelineService()
