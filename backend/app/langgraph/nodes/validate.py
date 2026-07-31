@@ -1,20 +1,20 @@
 import logging
-from typing import Any, Dict
 from datetime import datetime
+from typing import Any
 
 from pydantic import ValidationError
 
 from app.langgraph.state import ComplaintState
-from app.schemas.complaint import ComplaintUpdate
 from app.models.complaint import Severity
+from app.schemas.complaint import ComplaintUpdate
 
 logger = logging.getLogger(__name__)
 
-async def validate_node(state: ComplaintState) -> Dict[str, Any]:
+async def validate_node(state: ComplaintState) -> dict[str, Any]:
     """Validates the extracted data for completeness and consistency."""
     logger.info("Executing validate_node")
     if state.errors or not state.complaint_fields:
-        return {}
+        return {"errors": []}
 
     ext = state.complaint_fields
     missing_fields = []
@@ -39,14 +39,14 @@ async def validate_node(state: ComplaintState) -> Dict[str, Any]:
     mfg_date = None
     if "manufacturing_date" not in missing_fields:
         try:
-            mfg_date = datetime.strptime(ext.manufacturing_date, "%Y-%m-%d").date()
+            mfg_date = datetime.strptime(ext.manufacturing_date, "%m/%Y").date()
         except ValueError:
             validation_errors.append(f"Invalid manufacturing_date format: {ext.manufacturing_date}")
             
     exp_date = None
     if "expiry_date" not in missing_fields:
         try:
-            exp_date = datetime.strptime(ext.expiry_date, "%Y-%m-%d").date()
+            exp_date = datetime.strptime(ext.expiry_date, "%m/%Y").date()
         except ValueError:
             validation_errors.append(f"Invalid expiry_date format: {ext.expiry_date}")
 

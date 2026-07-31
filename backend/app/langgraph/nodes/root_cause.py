@@ -1,22 +1,22 @@
-import logging
 import json
+import logging
+from typing import Any
+
 from pydantic import ValidationError
-from langchain_core.prompts import PromptTemplate
 
-from app.langgraph.state import ComplaintState
-from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
+from app.langgraph.prompt_loader import prompt_loader
+from app.langgraph.state import ComplaintState
 from app.schemas.ai_responses import RootCauseResponse
-
-from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
 import time
-import asyncio
+
 from groq import APITimeoutError
 
-async def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
+
+async def root_cause_node(state: ComplaintState) -> dict[str, Any]:
     """
     Infers potential root causes using rich structured context from upstream nodes.
     
@@ -38,7 +38,7 @@ async def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
     
     if state.errors or not state.complaint_fields:
         logger.info("root_cause_node completed early due to missing fields or existing errors")
-        return {}
+        return {"errors": []}
 
     try:
         risk_data = {
@@ -72,13 +72,13 @@ async def root_cause_node(state: ComplaintState) -> Dict[str, Any]:
         
     except ValidationError as e:
         logger.error(f"Validation failed during root cause generation: {e}")
-        return {"errors": [f"Root cause validation failed: {str(e)}"]}
+        return {"errors": [f"Root cause validation failed: {e!s}"]}
     except APITimeoutError as e:
         logger.error(f"AI Timeout during root cause generation: {e}")
-        return {"errors": [f"Root cause generation timed out: {str(e)}"]}
+        return {"errors": [f"Root cause generation timed out: {e!s}"]}
     except ValueError as e:
         logger.error(f"Malformed AI response or parsing failure: {e}")
-        return {"errors": [f"Root cause parsing failed: {str(e)}"]}
+        return {"errors": [f"Root cause parsing failed: {e!s}"]}
     except Exception as e:
         logger.error(f"Unexpected error during root cause generation: {e}")
-        return {"errors": [f"Root cause failed: {str(e)}"]}
+        return {"errors": [f"Root cause failed: {e!s}"]}

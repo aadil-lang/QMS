@@ -1,11 +1,13 @@
 import logging
+from typing import Any
+
 import fitz  # PyMuPDF
+
 from app.langgraph.state import ComplaintState
-from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
-async def extract_text_node(state: ComplaintState) -> Dict[str, Any]:
+async def extract_text_node(state: ComplaintState) -> dict[str, Any]:
     """Extracts raw text from PDF file."""
     logger.info("Executing extract_text_node")
     file_path = state.uploaded_file_path
@@ -34,4 +36,4 @@ async def extract_text_node(state: ComplaintState) -> Dict[str, Any]:
         return {"errors": ["Corrupted or invalid PDF file."]}
     except Exception as e:
         logger.error(f"Unexpected error opening PDF: {e}")
-        return {"errors": [f"Extraction error: {str(e)}"]}
+        return {"errors": [f"Extraction error: {e!s}"]}

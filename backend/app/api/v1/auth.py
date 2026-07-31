@@ -2,11 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from jose import JWTError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from jose import JWTError
 
+from app.core.dependencies import CurrentUser
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -14,7 +15,6 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.core.dependencies import CurrentUser
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (

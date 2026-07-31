@@ -15,6 +15,10 @@ class Customer(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=True, index=True)
+    phone: Mapped[str] = mapped_column(String(50), nullable=True, index=True)
+    organization: Mapped[str] = mapped_column(String(255), nullable=True, index=True)
+    address: Mapped[str] = mapped_column(String(1000), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

@@ -1,11 +1,22 @@
 import json
 import logging
 from abc import ABC, abstractmethod
-from typing import TypeVar, Type, Any, Dict, Optional
-from pydantic import BaseModel, ValidationError
+from typing import TypeVar
 
-from groq import AsyncGroq, APIError, APIConnectionError, RateLimitError, APITimeoutError
-from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type
+from groq import (
+    APIConnectionError,
+    APIError,
+    APITimeoutError,
+    AsyncGroq,
+    RateLimitError,
+)
+from pydantic import BaseModel, ValidationError
+from tenacity import (
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -22,14 +33,12 @@ class AIClient(ABC):
         """
         Generates a standard text response.
         """
-        pass
 
     @abstractmethod
-    async def generate_structured(self, system_prompt: str, user_prompt: str, schema: Type[T], **kwargs) -> T:
+    async def generate_structured(self, system_prompt: str, user_prompt: str, schema: type[T], **kwargs) -> T:
         """
         Generates a structured response mapped to a Pydantic BaseModel.
         """
-        pass
 
 class GroqClient(AIClient):
     """
@@ -44,7 +53,7 @@ class GroqClient(AIClient):
         self.client = AsyncGroq(api_key=api_key, timeout=30.0)
         self.default_model = default_model
 
-    def _build_messages(self, system_prompt: str, user_prompt: str) -> list[Dict[str, str]]:
+    def _build_messages(self, system_prompt: str, user_prompt: str) -> list[dict[str, str]]:
         return [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt}
@@ -89,7 +98,7 @@ class GroqClient(AIClient):
                retry_if_exception_type(ValidationError)), # Retry on JSON decode or schema failures
         reraise=True
     )
-    async def generate_structured(self, system_prompt: str, user_prompt: str, schema: Type[T], **kwargs) -> T:
+    async def generate_structured(self, system_prompt: str, user_prompt: str, schema: type[T], **kwargs) -> T:
         model = kwargs.get("model", self.default_model)
         temperature = kwargs.get("temperature", 0.0)
         

@@ -1,22 +1,22 @@
-import logging
 import json
+import logging
+from typing import Any
+
 from pydantic import ValidationError
-from langchain_core.prompts import PromptTemplate
 
-from app.langgraph.state import ComplaintState
-from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
+from app.langgraph.prompt_loader import prompt_loader
+from app.langgraph.state import ComplaintState
 from app.schemas.ai_responses import SummaryResponse
-
-from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
 import time
-import asyncio
+
 from groq import APITimeoutError
 
-async def summary_node(state: ComplaintState) -> Dict[str, Any]:
+
+async def summary_node(state: ComplaintState) -> dict[str, Any]:
     """
     Generates a concise executive summary suitable for QA review.
     
@@ -38,7 +38,7 @@ async def summary_node(state: ComplaintState) -> Dict[str, Any]:
     
     if state.errors or not state.complaint_fields:
         logger.info("summary_node completed early due to missing fields or existing errors")
-        return {}
+        return {"errors": []}
 
     try:
         risk_data = {
@@ -76,13 +76,13 @@ async def summary_node(state: ComplaintState) -> Dict[str, Any]:
         
     except ValidationError as e:
         logger.error(f"Validation failed during summary generation: {e}")
-        return {"errors": [f"Summary validation failed: {str(e)}"]}
+        return {"errors": [f"Summary validation failed: {e!s}"]}
     except APITimeoutError as e:
         logger.error(f"AI Timeout during summary generation: {e}")
-        return {"errors": [f"Summary generation timed out: {str(e)}"]}
+        return {"errors": [f"Summary generation timed out: {e!s}"]}
     except ValueError as e:
         logger.error(f"Malformed AI response or parsing failure: {e}")
-        return {"errors": [f"Summary parsing failed: {str(e)}"]}
+        return {"errors": [f"Summary parsing failed: {e!s}"]}
     except Exception as e:
         logger.error(f"Unexpected error during summary generation: {e}")
-        return {"errors": [f"Summary failed: {str(e)}"]}
+        return {"errors": [f"Summary failed: {e!s}"]}

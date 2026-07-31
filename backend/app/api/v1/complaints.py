@@ -1,12 +1,12 @@
-from typing import Annotated, Optional, Any
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status, UploadFile, File, Form
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import CurrentUser
 from app.db.session import get_db
-from app.models.complaint import ComplaintSource, ComplaintStatus, Severity
+from app.models.complaint import ComplaintStatus, Severity
 from app.schemas.complaint import (
     ComplaintCreate,
     ComplaintListResponse,
@@ -15,7 +15,6 @@ from app.schemas.complaint import (
     ComplaintUpdate,
 )
 from app.services.complaint import complaint_service
-from app.services.ai_pipeline import ai_pipeline_service
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
@@ -51,11 +50,11 @@ async def create_complaint(
 async def list_complaints(
     current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    complaint_number: Optional[str] = None,
-    product_id: Optional[UUID] = None,
-    customer_id: Optional[UUID] = None,
-    complaint_status: Optional[ComplaintStatus] = Query(None, alias="status"),
-    severity: Optional[Severity] = None,
+    complaint_number: str | None = None,
+    product_id: UUID | None = None,
+    customer_id: UUID | None = None,
+    complaint_status: ComplaintStatus | None = Query(None, alias="status"),
+    severity: Severity | None = None,
     page: int = Query(1, ge=1),
     size: int = Query(50, ge=1, le=100),
     sort_by: str = Query("created_at"),

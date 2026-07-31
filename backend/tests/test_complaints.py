@@ -1,12 +1,13 @@
+from uuid import uuid4
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid import uuid4
 
-from app.models.user import User, UserRole
+from app.core.security import create_access_token
 from app.models.customer import Customer
 from app.models.product import Product
-from app.core.security import create_access_token
+from app.models.user import User, UserRole
 
 pytestmark = pytest.mark.asyncio
 
@@ -49,6 +50,7 @@ async def test_create_complaint(client: AsyncClient, db: AsyncSession):
     
     payload = {
         "customer_id": str(customer.id),
+        "customer_name": customer.name,
         "product_id": str(product.id),
         "batch_number": "BATCH-001",
         "manufacturing_date": "2023-01-01",
@@ -75,6 +77,7 @@ async def test_create_complaint_invalid_dates(client: AsyncClient, db: AsyncSess
     
     payload = {
         "customer_id": str(customer.id),
+        "customer_name": customer.name,
         "product_id": str(product.id),
         "batch_number": "BATCH-001",
         "manufacturing_date": "2025-01-01",

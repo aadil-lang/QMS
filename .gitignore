@@ -16,3 +16,5 @@ Thumbs.db
 
 # Uploads (runtime)
 backend/uploads/
+backend/storage/uploads/
+*.db

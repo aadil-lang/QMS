@@ -1,4 +1,5 @@
 import logging
+
 import fitz  # PyMuPDF
 from fastapi import HTTPException, status
 

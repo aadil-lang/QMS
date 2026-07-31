@@ -1,13 +1,11 @@
+import logging
 import os
 import uuid
-import logging
-import aiofiles
 from datetime import datetime
-from fastapi import UploadFile, HTTPException, status
 
-from app.schemas.upload import UploadResponse, FileMetadata
-from app.services.pdf_service import pdf_service
-from typing import Tuple
+import aiofiles
+from fastapi import HTTPException, UploadFile, status
+
 from app.schemas.upload import FileMetadata
 
 logger = logging.getLogger(__name__)
@@ -17,7 +15,7 @@ MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
 
 class UploadService:
     @staticmethod
-    async def process_upload(file: UploadFile) -> Tuple[bytes, FileMetadata]:
+    async def process_upload(file: UploadFile) -> tuple[bytes, FileMetadata]:
         logger.info(f"Upload started for file: {file.filename}")
         
         # 1. Validate MIME type

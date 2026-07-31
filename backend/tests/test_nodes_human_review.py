@@ -1,14 +1,14 @@
 import pytest
-import pytest_asyncio
-from app.langgraph.state import ComplaintState, ExtractionSchema
+
 from app.langgraph.nodes.human_review import human_review_node
-from app.schemas.ai_responses import (
-    RiskAssessmentResponse, 
-    RootCauseResponse, 
-    CAPAResponse,
-    HumanReviewResponse
-)
+from app.langgraph.state import ComplaintState, ExtractionSchema
 from app.models.complaint import Severity
+from app.schemas.ai_responses import (
+    CAPAResponse,
+    RiskAssessmentResponse,
+    RootCauseResponse,
+)
+
 
 def create_valid_state():
     return ComplaintState(
@@ -50,7 +50,7 @@ async def test_human_review_success():
 @pytest.mark.asyncio
 async def test_human_review_existing_errors():
     state = create_valid_state()
-    state.errors = ["Some API timeout occurred"]
+    state = state.model_copy(update={"errors": ["Some API timeout occurred"]})
     
     result = await human_review_node(state)
     response = result["human_review_response"]
@@ -62,7 +62,7 @@ async def test_human_review_existing_errors():
 @pytest.mark.asyncio
 async def test_human_review_missing_fields():
     state = create_valid_state()
-    state.complaint_fields = None
+    state = state.model_copy(update={"complaint_fields": None})
     
     result = await human_review_node(state)
     response = result["human_review_response"]

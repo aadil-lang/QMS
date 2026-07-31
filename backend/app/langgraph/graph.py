@@ -1,16 +1,18 @@
-from langgraph.graph import StateGraph, START, END
-from app.langgraph.state import ComplaintState
+from langgraph.graph import END, START, StateGraph
+
 from app.langgraph.nodes import (
-    extract_text_node,
+    capa_node,
     clean_text_node,
     extract_fields_node,
-    validate_node,
+    extract_text_node,
+    human_review_node,
     risk_node,
-    summary_node,
     root_cause_node,
-    capa_node,
-    human_review_node
+    summary_node,
+    validate_node,
 )
+from app.langgraph.state import ComplaintState
+
 
 def create_complaint_graph():
     # Initialize the graph

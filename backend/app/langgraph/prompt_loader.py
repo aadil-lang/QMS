@@ -1,16 +1,15 @@
-import os
-import yaml
-from pathlib import Path
-from typing import Dict, Any, Optional
 from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import yaml
+
 
 class PromptNotFoundError(Exception):
     """Raised when a requested prompt file does not exist."""
-    pass
 
 class PromptValidationError(Exception):
     """Raised when a prompt file is missing required fields."""
-    pass
 
 class PromptLoader:
     """
@@ -25,7 +24,7 @@ class PromptLoader:
 
     @classmethod
     @lru_cache(maxsize=32)
-    def _load_yaml(cls, prompt_name: str) -> Dict[str, Any]:
+    def _load_yaml(cls, prompt_name: str) -> dict[str, Any]:
         """Loads and caches the raw YAML dictionary."""
         file_path = cls.PROMPTS_DIR / f"{prompt_name}.yaml"
         

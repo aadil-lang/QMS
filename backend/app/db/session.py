@@ -19,12 +19,17 @@ settings = get_settings()
 # pool_size           — number of persistent connections in the pool
 # max_overflow        — extra connections allowed when pool is exhausted
 # ---------------------------------------------------------------------------
+engine_kwargs = {
+    "echo": settings.debug,
+    "pool_pre_ping": True,
+}
+if not settings.database_url.startswith("sqlite"):
+    engine_kwargs["pool_size"] = 5
+    engine_kwargs["max_overflow"] = 10
+
 engine = create_async_engine(
     settings.database_url,
-    echo=settings.debug,       # log SQL when DEBUG=true
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
+    **engine_kwargs
 )
 
 # ---------------------------------------------------------------------------

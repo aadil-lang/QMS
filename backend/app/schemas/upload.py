@@ -1,18 +1,19 @@
-from typing import Optional
-from uuid import UUID
 from datetime import datetime
+from uuid import UUID
+
 from pydantic import BaseModel
 
 from app.schemas.ai_responses import (
-    ExtractionSchema,
-    ValidationResult,
-    RiskAssessmentResponse,
-    SummaryResponse,
-    RootCauseResponse,
     CAPAResponse,
-    HumanReviewResponse
+    ExtractionSchema,
+    HumanReviewResponse,
+    RiskAssessmentResponse,
+    RootCauseResponse,
+    SummaryResponse,
+    ValidationResult,
 )
 from app.schemas.complaint import ComplaintResponse
+
 
 class FileMetadata(BaseModel):
     id: UUID
@@ -34,12 +35,12 @@ class ComplaintAnalysisResponse(BaseModel):
     complaint: ComplaintResponse
     
     # LangGraph State Payloads
-    extracted_fields: Optional[ExtractionSchema] = None
-    validation_result: Optional[ValidationResult] = None
-    risk_assessment: Optional[RiskAssessmentResponse] = None
-    summary: Optional[SummaryResponse] = None
-    root_cause: Optional[RootCauseResponse] = None
-    capa: Optional[CAPAResponse] = None
-    human_review: Optional[HumanReviewResponse] = None
+    extracted_fields: ExtractionSchema | None = None
+    validation_result: ValidationResult | None = None
+    risk_assessment: RiskAssessmentResponse | None = None
+    summary: SummaryResponse | None = None
+    root_cause: RootCauseResponse | None = None
+    capa: CAPAResponse | None = None
+    human_review: HumanReviewResponse | None = None
     
     errors: list[str] = []

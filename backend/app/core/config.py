@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     # AI Configuration
     groq_api_key: str = ""
-    groq_model_name: str = "llama3-70b-8192"
+    groq_model_name: str = "llama-3.3-70b-versatile"
 
     model_config = {
         "env_file": ".env",
@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     }
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """
     Return a cached Settings singleton.

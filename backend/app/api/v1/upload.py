@@ -1,12 +1,13 @@
-from fastapi import APIRouter, File, UploadFile, status, Form, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from uuid import UUID
 
-from app.api.dependencies import get_db, get_current_user
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.dependencies import get_current_user
+from app.db.session import get_db
 from app.models.user import User
 from app.schemas.upload import ComplaintAnalysisResponse
-from app.services.upload_service import upload_service
 from app.services.ai_pipeline import ai_pipeline_service
+from app.services.upload_service import upload_service
 
 router = APIRouter(prefix="/upload", tags=["Upload"])
 
@@ -18,8 +19,7 @@ router = APIRouter(prefix="/upload", tags=["Upload"])
 )
 async def upload_document(
     file: UploadFile = File(...),
-    customer_id: UUID = Form(...),
-    product_id: UUID = Form(...),
+    product_name: str | None = Form(None),
     complaint_type: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -36,8 +36,7 @@ async def upload_document(
         db=db,
         pdf_bytes=file_bytes,
         file_meta=file_meta,
-        customer_id=customer_id,
-        product_id=product_id,
+        product_name=product_name,
         current_user=current_user,
         complaint_type_override=complaint_type
     )

@@ -1,10 +1,12 @@
-import pytest
-import pytest_asyncio
 import json
-from unittest.mock import patch, MagicMock, AsyncMock
-from groq import APIConnectionError, APIError
-from app.core.ai_client import GroqClient
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from groq import APIConnectionError
 from pydantic import BaseModel
+
+from app.core.ai_client import GroqClient
+
 
 class DummySchema(BaseModel):
     id: int

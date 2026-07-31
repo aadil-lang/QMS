@@ -26,6 +26,7 @@ aiosqlite==0.20.0
 # File Processing
 PyMuPDF==1.24.4
 PyYAML==6.0.1
+aiofiles==23.2.1
 
 # AI Pipeline
 langchain-groq==0.2.1

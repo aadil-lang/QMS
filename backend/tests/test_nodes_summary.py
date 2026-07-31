@@ -1,15 +1,18 @@
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-import pytest_asyncio
-import json
-from unittest.mock import patch, MagicMock, AsyncMock
-
-from pydantic import ValidationError
 from groq import APITimeoutError
+from pydantic import ValidationError
 
-from app.langgraph.state import ComplaintState, ExtractionSchema
 from app.langgraph.nodes.summary import summary_node
-from app.schemas.ai_responses import SummaryResponse, RiskAssessmentResponse, CAPAResponse
+from app.langgraph.state import ComplaintState, ExtractionSchema
 from app.models.complaint import Severity
+from app.schemas.ai_responses import (
+    CAPAResponse,
+    RiskAssessmentResponse,
+    SummaryResponse,
+)
+
 
 @pytest.fixture
 def mock_state():
@@ -94,4 +97,4 @@ async def test_summary_node_malformed_response(mock_state, mock_ai_client):
 async def test_summary_node_skips_if_previous_errors():
     state = ComplaintState(errors=["Previous error"])
     result = await summary_node(state)
-    assert result == {}
+    assert result == {"errors": []}

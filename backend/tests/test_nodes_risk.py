@@ -1,11 +1,12 @@
-import pytest
-import pytest_asyncio
-from unittest.mock import patch, MagicMock, AsyncMock
+from unittest.mock import AsyncMock, patch
 
-from app.langgraph.state import ComplaintState, ExtractionSchema
+import pytest
+
 from app.langgraph.nodes.risk import risk_node
-from app.schemas.ai_responses import RiskAssessmentResponse
+from app.langgraph.state import ComplaintState, ExtractionSchema
 from app.models.complaint import Severity
+from app.schemas.ai_responses import RiskAssessmentResponse
+
 
 @pytest.fixture
 def mock_state():
@@ -60,4 +61,4 @@ async def test_risk_node_validation_error(mock_state, mock_ai_client):
 async def test_risk_node_skips_if_previous_errors():
     state = ComplaintState(errors=["Previous error"])
     result = await risk_node(state)
-    assert result == {}
+    assert result == {"errors": []}

@@ -1,6 +1,13 @@
-import pytest
 from pathlib import Path
-from app.langgraph.prompt_loader import prompt_loader, PromptNotFoundError, PromptValidationError
+
+import pytest
+
+from app.langgraph.prompt_loader import (
+    PromptLoader,
+    PromptNotFoundError,
+    PromptValidationError,
+    prompt_loader,
+)
 
 # Dummy paths for testing without affecting real files
 TEST_PROMPTS_DIR = Path(__file__).parent / "test_prompts"
@@ -8,7 +15,7 @@ TEST_PROMPTS_DIR = Path(__file__).parent / "test_prompts"
 @pytest.fixture(autouse=True)
 def setup_test_prompts(monkeypatch):
     """Override PROMPTS_DIR to a temporary test directory."""
-    monkeypatch.setattr(prompt_loader, "PROMPTS_DIR", TEST_PROMPTS_DIR)
+    monkeypatch.setattr(PromptLoader, "PROMPTS_DIR", TEST_PROMPTS_DIR)
     TEST_PROMPTS_DIR.mkdir(parents=True, exist_ok=True)
     yield
     # Cleanup

@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
@@ -8,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
 from app.models.user import User
+
 
 class Document(Base):
     __tablename__ = "documents"
@@ -21,7 +21,7 @@ class Document(Base):
     mime_type: Mapped[str] = mapped_column(String(100), nullable=False)
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
     storage_path: Mapped[str] = mapped_column(String(1000), nullable=False)
-    checksum: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # SHA-256
+    checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)  # SHA-256
     
     uploaded_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id"), nullable=False

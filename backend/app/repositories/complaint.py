@@ -1,8 +1,7 @@
-from typing import Optional, Tuple
-from uuid import UUID
 from datetime import datetime, timezone
+from uuid import UUID
 
-from sqlalchemy import select, and_, or_, func, desc, asc
+from sqlalchemy import asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.complaint import Complaint, ComplaintStatus, Severity
@@ -14,11 +13,28 @@ class ComplaintRepository(BaseRepository[Complaint, ComplaintCreate, ComplaintUp
     def __init__(self):
         super().__init__(Complaint)
 
-    async def get_by_complaint_number(self, db: AsyncSession, complaint_number: str) -> Optional[Complaint]:
+    async def get_by_complaint_number(self, db: AsyncSession, complaint_number: str) -> Complaint | None:
         result = await db.execute(
             select(Complaint).where(Complaint.complaint_number == complaint_number)
         )
         return result.scalar_one_or_none()
+
+    async def create(
+        self, db: AsyncSession, *, obj_in: ComplaintCreate, **kwargs
+    ) -> Complaint:
+        obj_in_data = obj_in.model_dump()
+        
+        # Remove customer/product virtual fields
+        virtual_fields = ['customer_name', 'customer_email', 'customer_phone', 'customer_organization', 'customer_address', 'product_name']
+        for field in virtual_fields:
+            obj_in_data.pop(field, None)
+            
+        obj_in_data.update(kwargs)
+        db_obj = self.model(**obj_in_data)
+        db.add(db_obj)
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
 
     async def change_status(
         self, db: AsyncSession, db_obj: Complaint, new_status: ComplaintStatus
@@ -40,16 +56,16 @@ class ComplaintRepository(BaseRepository[Complaint, ComplaintCreate, ComplaintUp
         self,
         db: AsyncSession,
         *,
-        complaint_number: Optional[str] = None,
-        product_id: Optional[UUID] = None,
-        customer_id: Optional[UUID] = None,
-        status: Optional[ComplaintStatus] = None,
-        severity: Optional[Severity] = None,
+        complaint_number: str | None = None,
+        product_id: UUID | None = None,
+        customer_id: UUID | None = None,
+        status: ComplaintStatus | None = None,
+        severity: Severity | None = None,
         page: int = 1,
         size: int = 50,
         sort_by: str = "created_at",
         sort_desc: bool = True
-    ) -> Tuple[list[Complaint], int]:
+    ) -> tuple[list[Complaint], int]:
         
         # Base query excluding soft-deleted items
         base_query = select(Complaint).where(Complaint.deleted_at.is_(None))

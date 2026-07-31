@@ -1,22 +1,22 @@
 import logging
+from typing import Any
+
 from pydantic import ValidationError
-from langchain_core.prompts import PromptTemplate
 
-from app.langgraph.state import ComplaintState
-from app.langgraph.prompt_loader import prompt_loader
 from app.core.deps import get_ai_client
+from app.langgraph.prompt_loader import prompt_loader
+from app.langgraph.state import ComplaintState
 from app.schemas.ai_responses import CAPAResponse
-
-from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
 
 import json
 import time
-import asyncio
+
 from groq import APITimeoutError
 
-async def capa_node(state: ComplaintState) -> Dict[str, Any]:
+
+async def capa_node(state: ComplaintState) -> dict[str, Any]:
     """
     Recommends CAPA using rich structured context from upstream nodes.
     
@@ -39,7 +39,7 @@ async def capa_node(state: ComplaintState) -> Dict[str, Any]:
     
     if state.errors or not state.complaint_fields:
         logger.info("capa_node completed early due to missing fields or existing errors")
-        return {}
+        return {"errors": []}
 
     try:
         risk_data = {
@@ -80,13 +80,13 @@ async def capa_node(state: ComplaintState) -> Dict[str, Any]:
         
     except ValidationError as e:
         logger.error(f"Validation failed during CAPA generation: {e}")
-        return {"errors": [f"CAPA validation failed: {str(e)}"]}
+        return {"errors": [f"CAPA validation failed: {e!s}"]}
     except APITimeoutError as e:
         logger.error(f"AI Timeout during CAPA generation: {e}")
-        return {"errors": [f"CAPA generation timed out: {str(e)}"]}
+        return {"errors": [f"CAPA generation timed out: {e!s}"]}
     except ValueError as e:
         logger.error(f"Malformed AI response or parsing failure: {e}")
-        return {"errors": [f"CAPA parsing failed: {str(e)}"]}
+        return {"errors": [f"CAPA parsing failed: {e!s}"]}
     except Exception as e:
         logger.error(f"Unexpected error during CAPA recommendation: {e}")
-        return {"errors": [f"CAPA failed: {str(e)}"]}
+        return {"errors": [f"CAPA failed: {e!s}"]}

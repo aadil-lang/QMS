@@ -1,20 +1,17 @@
 import logging
 import os
 import tempfile
-from uuid import UUID
 from datetime import datetime
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException, status
 
-from app.models.user import User
-from app.models.customer import Customer
-from app.models.product import Product
-from app.models.complaint import Complaint, ComplaintStatus, Severity, ComplaintSource
-from app.services.complaint import complaint_service
+from fastapi import HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.langgraph.graph import complaint_graph
+from app.models.complaint import ComplaintSource, ComplaintStatus, Severity
+from app.models.user import User
 from app.schemas.complaint import ComplaintCreate, ComplaintResponse
 from app.schemas.upload import ComplaintAnalysisResponse, FileMetadata
+from app.services.complaint import complaint_service
 
 logger = logging.getLogger(__name__)
 
@@ -25,21 +22,11 @@ class AIPipelineService:
         db: AsyncSession, 
         pdf_bytes: bytes, 
         file_meta: FileMetadata,
-        customer_id: UUID, 
-        product_id: UUID, 
+        product_name: str | None, 
         current_user: User,
         complaint_type_override: str | None = None
     ) -> ComplaintAnalysisResponse:
-        logger.info(f"Starting AI pipeline for customer {customer_id}, product {product_id}")
-        
-        # 0. Validate Customer and Product exist
-        customer = await db.execute(select(Customer).filter(Customer.id == customer_id))
-        if not customer.scalar_one_or_none():
-            raise HTTPException(status_code=400, detail=f"Customer with ID {customer_id} not found.")
-            
-        product = await db.execute(select(Product).filter(Product.id == product_id))
-        if not product.scalar_one_or_none():
-            raise HTTPException(status_code=400, detail=f"Product with ID {product_id} not found.")
+        logger.info(f"Starting AI pipeline for product: {product_name}")
             
         # 1. Write bytes to a temporary file for PyMuPDF
         with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
@@ -58,7 +45,15 @@ class AIPipelineService:
             if final_state.get("errors"):
                 err_msg = "; ".join(final_state["errors"])
                 logger.error(f"LangGraph failed: {err_msg}")
-                # We do not raise an HTTP 500 here anymore, because we want to return 
+                
+                # If the PDF is completely unreadable or encrypted, reject it immediately
+                if "contains no readable text" in err_msg or "Encrypted" in err_msg or "Corrupted" in err_msg:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=err_msg
+                    )
+                
+                # Otherwise, we do not raise an HTTP 500 here anymore, because we want to return 
                 # the HumanReview failure safely via the response. 
                 # If extraction completely blew up, the human_review node will catch it.
         finally:
@@ -79,18 +74,36 @@ class AIPipelineService:
                 expiry_date="1970-01-01"
             )
             
+        from datetime import timedelta
+        
         # Parse Dates safely
         mfg_date = datetime.now().date()
-        exp_date = datetime.now().date()
+        exp_date = (datetime.now() + timedelta(days=365)).date()
         try:
-            mfg_date = datetime.strptime(ext_data.manufacturing_date, "%Y-%m-%d").date()
+            mfg_date = datetime.strptime(ext_data.manufacturing_date, "%m/%Y").date()
         except ValueError:
             pass
             
         try:
-            exp_date = datetime.strptime(ext_data.expiry_date, "%Y-%m-%d").date()
+            parsed_exp = datetime.strptime(ext_data.expiry_date, "%m/%Y").date()
+            if parsed_exp > mfg_date:
+                exp_date = parsed_exp
         except ValueError:
             pass
+            
+        if exp_date <= mfg_date:
+            exp_date = mfg_date + timedelta(days=365)
+            
+        cmp_date = None
+        if getattr(ext_data, "complaint_date", None):
+            try:
+                # Trying ISO first then MM/YYYY
+                if "-" in ext_data.complaint_date:
+                    cmp_date = datetime.strptime(ext_data.complaint_date.strip(), "%Y-%m-%d").date()
+                else:
+                    cmp_date = datetime.strptime(ext_data.complaint_date.strip(), "%m/%Y").date()
+            except ValueError:
+                pass
 
         severity_mapping = {
             "LOW": Severity.LOW,
@@ -104,11 +117,16 @@ class AIPipelineService:
 
         # 4. Create Complaint Record via existing service
         complaint_in = ComplaintCreate(
-            customer_id=customer_id,
-            product_id=product_id,
-            batch_number=ext_data.batch_number[:100], 
+            customer_name=ext_data.customer_name or "Unknown Customer",
+            customer_email=getattr(ext_data, "customer_email", None),
+            customer_phone=getattr(ext_data, "customer_phone", None),
+            customer_organization=getattr(ext_data, "customer_organization", None),
+            customer_address=getattr(ext_data, "customer_address", None),
+            product_name=product_name,
+            batch_number=ext_data.batch_number[:100],
             manufacturing_date=mfg_date,
             expiry_date=exp_date,
+            complaint_date=cmp_date,
             complaint_type=final_complaint_type[:100],
             description=ext_data.description,
             severity=severity_val,

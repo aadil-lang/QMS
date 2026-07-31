@@ -1,11 +1,22 @@
-import io
+import uuid
+
+import fitz  # PyMuPDF
 import pytest
 from fastapi import status
-import fitz  # PyMuPDF
 
+from app.core.dependencies import get_current_user
+from app.main import app
+from app.models.user import User, UserRole
 from app.services.text_cleaner import text_cleaner
 
 # --- Fixtures ---
+
+@pytest.fixture(autouse=True)
+def override_auth():
+    app.dependency_overrides[get_current_user] = lambda: User(id=uuid.uuid4(), email="test@test.com", role=UserRole.QUALITY_MANAGER.value, is_active=True)
+    yield
+    app.dependency_overrides.pop(get_current_user, None)
+
 
 @pytest.fixture
 def dummy_pdf_bytes():
@@ -67,7 +78,7 @@ async def test_upload_successful(client, dummy_pdf_bytes):
     data = response.json()
     assert data["success"] is True
     assert data["file"]["original_filename"] == "test.pdf"
-    assert "Test Document Line 1." in data["text"]
+    assert "complaint" in data
 
 @pytest.mark.asyncio
 async def test_upload_empty_pdf_content(client, empty_pdf_bytes):

@@ -1,9 +1,11 @@
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
-from app.langgraph.graph import complaint_graph
+import pytest
+
+from app.langgraph.graph import create_complaint_graph
 from app.langgraph.state import ComplaintState, ExtractionSchema
 from app.schemas.ai_responses import ValidationResult
+
 
 @pytest.fixture
 def base_state():
@@ -41,19 +43,20 @@ async def test_langgraph_routing_success(
     """
     # Simulate a successful validation node
     async def mock_validate_success(state):
-        return {"validation_status": ValidationResult(status="pass", reasoning="All fields present.")}
+        return {"validation_result": ValidationResult(valid=True, issues=[])}
     
-    mock_extract.return_value = {}
-    mock_clean.return_value = {}
-    mock_extract_fields.return_value = {}
+    mock_extract.return_value = {"document_text": "dummy"}
+    mock_clean.return_value = {"cleaned_text": "dummy"}
+    mock_extract_fields.return_value = {"complaint_fields": None}
     mock_validate.side_effect = mock_validate_success
-    mock_risk.return_value = {}
-    mock_summary.return_value = {}
-    mock_rc.return_value = {}
-    mock_capa.return_value = {}
-    mock_hr.return_value = {}
+    mock_risk.return_value = {"risk_response": None}
+    mock_summary.return_value = {"summary_response": None}
+    mock_rc.return_value = {"root_cause_response": None}
+    mock_capa.return_value = {"capa_response": None}
+    mock_hr.return_value = {"human_review_response": None}
 
-    final_state = await complaint_graph.ainvoke(base_state)
+    test_graph = create_complaint_graph()
+    final_state = await test_graph.ainvoke(base_state)
 
     # Ensure all AI reasoning nodes were hit
     mock_risk.assert_called_once()
@@ -82,22 +85,23 @@ async def test_langgraph_routing_validation_failure(
     """
     # Simulate a failed validation node
     async def mock_validate_fail(state):
-        return {"validation_status": ValidationResult(status="fail", reasoning="Missing batch number.")}
+        return {"validation_result": ValidationResult(valid=False, issues=["Missing batch number."])}
     
-    mock_extract.return_value = {}
-    mock_clean.return_value = {}
-    mock_extract_fields.return_value = {}
+    mock_extract.return_value = {"document_text": "dummy"}
+    mock_clean.return_value = {"cleaned_text": "dummy"}
+    mock_extract_fields.return_value = {"complaint_fields": None}
     mock_validate.side_effect = mock_validate_fail
     
     # These should NOT be called
-    mock_risk.return_value = {}
-    mock_summary.return_value = {}
-    mock_rc.return_value = {}
-    mock_capa.return_value = {}
+    mock_risk.return_value = {"risk_response": None}
+    mock_summary.return_value = {"summary_response": None}
+    mock_rc.return_value = {"root_cause_response": None}
+    mock_capa.return_value = {"capa_response": None}
     
-    mock_hr.return_value = {}
+    mock_hr.return_value = {"human_review_response": None}
 
-    final_state = await complaint_graph.ainvoke(base_state)
+    test_graph = create_complaint_graph()
+    final_state = await test_graph.ainvoke(base_state)
 
     # Ensure reasoning nodes were completely skipped
     mock_risk.assert_not_called()

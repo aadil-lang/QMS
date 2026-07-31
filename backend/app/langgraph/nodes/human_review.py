@@ -1,15 +1,17 @@
 import logging
-from app.langgraph.state import ComplaintState
+from typing import Any
 
-from typing import Any, Dict
+from app.langgraph.state import ComplaintState
 
 logger = logging.getLogger(__name__)
 
 import time
-from app.schemas.ai_responses import HumanReviewResponse
-from app.models.complaint import Severity
 
-async def human_review_node(state: ComplaintState) -> Dict[str, Any]:
+from app.models.complaint import Severity
+from app.schemas.ai_responses import HumanReviewResponse
+
+
+async def human_review_node(state: ComplaintState) -> dict[str, Any]:
     """
     Evaluates the current ComplaintState deterministically to decide if manual QA review is required.
     Does NOT call the LLM.
@@ -71,7 +73,7 @@ async def human_review_node(state: ComplaintState) -> Dict[str, Any]:
         
     # No Rules Tripped: AI processed successfully and confidently
     else:
-        logger.info("Complaint passed all deterministic checks. No human review required.")
+        logger.info("Complaint passed all deterministic checks. Standard human verification required.")
 
     response = HumanReviewResponse(
         needs_human_review=needs_review,
